@@ -17,7 +17,10 @@ Before each release run `python stamp.py`, or browsers may mix the new page with
 - `index.html`, `style.css`: the box, the board, and the page's own gradient and soft shadow.
 - `keyboard.js`: typing. A press plays through three pictures of the key, each a little deeper, on a canvas.
   It draws only while a key moves.
-- `sound.js`: the sound of the keys, made in the browser. No recordings.
+- `sound.js`, `takes.js`: the sound of the keys. Real key presses, made darker, with a dense low body under them.
+  `takes.js` is made by `sound/make.py`, not by hand. The recordings are from
+  [Keyboard Soundpack #1](https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes)
+  by Unicae Games (CC0, free for any use). Thank you!
 - `keys.js`: the keys and their places. Made by `scene/build.py`, not by hand.
 - `pictures/`: the board at rest (clear background), and with all keys down at three depths. The `dark-` set is
   the same, evenly turned down to 72%, with only the lettering lit.
