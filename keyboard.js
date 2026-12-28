@@ -42,7 +42,7 @@ function go(key,to){
   moving.add(key);
   if(!frame)frame=requestAnimationFrame(move);
 }
-const sound=(key,up)=>Sound.play(key.code==='Space'?'space':key.w>canvas.width/12?'wide':'letter',(key.x+key.w/2)/canvas.width*2-1,up);
+const sound=(key,up)=>Sound.play(key.code==='Space'?'space':key.w>canvas.width/12?'wide':'letter',(key.x+key.w/2)/canvas.width*2-1,Math.min(4,key.y/canvas.height*5|0),up);
 // A key stays down while anything holds it: the real key, a finger, or shift waiting for a letter.
 function hold(key,by){
   if(!key)return;
