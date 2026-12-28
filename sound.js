@@ -3,20 +3,21 @@
 // of noise and a few low tones that die away at once; how low and how long makes the character.
 const Sound=(()=>{
 const FEELS={ // tones: pitch, loudness, length in ms. noise: brightness, loudness, length in ms
-  // A low, round body under a smooth, muted landing: creamy and thocky in one
-  creamy:{tones:[[205,.5,17],[318,.62,15],[560,.42,10],[1020,.17,6]],noise:[2300,1.25,11],soft:.0012},
+  // A low, round body under a smooth, muted landing: creamy and thocky in one. The creamy lows
+  // (tones with a fourth number, their swell in ms) come in just after the landing: warm, not boomy.
+  creamy:{tones:[[156,.46,18,5],[222,.58,17,3.5],[318,.56,15],[420,.4,13,2],[560,.42,10],[1020,.17,6]],noise:[2300,1.25,11],soft:.0012},
   clicky:{tones:[[520,.34,8],[1250,.28,6],[2450,.18,4]],noise:[7000,.9,5],soft:.0002,click:true}
 };
-const SIZES={letter:[1,1,1],wide:[.87,1.12,1.05],space:[.68,1.3,1.2]}; // pitch, length, loudness
+const SIZES={letter:[1,1,1],wide:[.87,1.12,1.05],space:[.78,1.2,1.2]}; // pitch, length, loudness
 let feel='creamy',out=null,context=null,takes=new Map();
 function make(name,size,up){
   const {tones,noise,click,soft:ease}=FEELS[name],[pitch,length,loud]=SIZES[size],rate=context.sampleRate;
   const buffer=context.createBuffer(1,Math.ceil(rate*.26),rate),wave=buffer.getChannelData(0);
   const land=(at,gain,bend)=>{ // one landing, `at` seconds in
     const from=Math.round(at*rate),wobble=()=>1+(Math.random()-.5)*.08;
-    for(const [f,g,ms] of tones){
+    for(const [f,g,ms,swell] of tones){
       const w=2*Math.PI*f*pitch*bend*wobble()/rate,decay=1/(ms*length*(up?.6:1)*wobble()*rate/1000),level=g*gain*wobble();
-      for(let i=from;i<wave.length;i++){const t=i-from;wave[i]+=level*Math.sin(w*t)*Math.exp(-t*decay)*(1-Math.exp(-t/rate/ease))}
+      for(let i=from;i<wave.length;i++){const t=i-from;wave[i]+=level*Math.sin(w*t)*Math.exp(-t*decay)*(1-Math.exp(-t/rate/(swell?swell/1000:ease)))}
     }
     const soft=1-Math.exp(-2*Math.PI*noise[0]*(up?1.3:1)/rate),decay=1/(noise[2]*rate/1000);
     let low=0,lower=0;
