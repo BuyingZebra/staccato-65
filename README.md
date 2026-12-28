@@ -4,7 +4,7 @@ A keyboard that types along with you: https://buyingzebra.github.io/staccato-65/
 
 Click into the box and type. The keys on the page go down and up with yours. They can also be pressed with
 the mouse or a finger. Nothing that is typed leaves the page or is stored,
-only the choice of light or dark and of sound.
+only the choice of light or dark, and of sound on or off.
 
 The board is 65% (67 keys, US). It has no `` ` `` and no F keys, so a real one presses fn with esc, or fn with a
 number. It is drawn at life size, 19.05 mm from key to key, on a screen of 96 pixels to the inch.

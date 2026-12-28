@@ -165,8 +165,7 @@ async function light(on){
 }
 dark.addEventListener('click',()=>{const on=dark.getAttribute('aria-pressed')!=='true';keep('dark',on);light(on);page.focus({preventScroll:true})});
 if(kept('dark')==='true')light(true);
-const feels=document.getElementById('feels');
-if(Sound.feels.includes(kept('sound')))feels.elements.feel.value=kept('sound');
-Sound.choose(feels.elements.feel.value);
-feels.addEventListener('change',()=>{const feel=feels.elements.feel.value;Sound.choose(feel);keep('sound',feel);tap(keys.get('Space'))});
+const loud=document.getElementById('loud'),noise=on=>{loud.setAttribute('aria-pressed',on);Sound.turn(on)};
+if(kept('sound')==='off')noise(false);
+loud.addEventListener('click',()=>{const on=loud.getAttribute('aria-pressed')!=='true';noise(on);keep('sound',on?'on':'off');if(on)tap(keys.get('Space'));page.focus({preventScroll:true})});
 })();

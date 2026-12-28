@@ -38,7 +38,7 @@ with sync_playwright() as p:
     # light and dark, and the sound
     look=lambda:g.evaluate("[document.documentElement.classList.contains('dark'),getComputedStyle(document.querySelector('.night')).opacity,document.querySelector('.night').naturalWidth,document.activeElement.id]")
     g.click('#dark');g.wait_for_timeout(1500);print('dark',look());g.keyboard.down('KeyG');g.keyboard.down('Enter');g.wait_for_timeout(200);O and g.screenshot(path=O+'/dark.png');g.keyboard.up('KeyG');g.keyboard.up('Enter')
-    g.click('text=Clicky');g.reload();g.wait_for_timeout(1500);print('after a reload',look(),g.evaluate("feels.elements.feel.value"))
+    g.click('#loud');g.reload();g.wait_for_timeout(1500);print('after a reload',look(),"sound on:",g.get_attribute("#loud","aria-pressed"))
     g.click('#dark');g.wait_for_timeout(900);print('light again',look());print('faults',F)
     # phone: letters without keys, as phone keyboards send them
     g=b.new_context(viewport={'width':393,'height':759},device_scale_factor=3,has_touch=True,is_mobile=True).new_page();g.on('pageerror',lambda e:F.append(str(e)));g.goto(u);g.wait_for_timeout(900);g.tap('#typed')
