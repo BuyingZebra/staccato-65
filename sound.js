@@ -10,13 +10,13 @@ const ready=list=>list.map(text=>{
   return buffer;
 });
 const down=ready(TAKES.down),up=ready(TAKES.up),touch=matchMedia('(pointer:coarse)').matches;
-let on=true,out=null,context=null,last,missed=null,clock=-1,seen=0,made=0,trouble='';
+let on=true,out=null,context=null,last,missed=null,clock=-1,seen=0,made=0,madeAt=0,trouble='';
 const running=()=>context?.state==='running';
 function make(){
   context?.close().catch(()=>{});
   const mine=context=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
   out=context.createGain();out.connect(context.destination);
-  made++;clock=-1;
+  made++;madeAt=performance.now();clock=-1;
   // The one key that was pressed before there was sound is heard as soon as there is.
   context.addEventListener('statechange',()=>{if(mine!==context||!running()||!missed)return;const {key,at}=missed;missed=null;if(performance.now()-at<700)play(...key)});
 }
@@ -33,7 +33,8 @@ function wakeUp(event){
   try{
     // Without this an iPhone set to silent mutes the page, as if it were a ringtone.
     if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback';
-    if(!context||touch&&event?.type==='touchend')make();
+    // It needs a moment to start: quick taps must not throw it away and begin again each time.
+    if(!context||touch&&event?.type==='touchend'&&now-madeAt>1500)make();
     if(!running())context.resume().catch(e=>{trouble=String(e)});
   }catch(e){trouble=String(e)}
 }
@@ -48,8 +49,8 @@ function play(size,side,row,lifted){
   const source=context.createBufferSource(),gain=context.createGain(),pan=context.createStereoPanner();
   source.buffer=take;
   source.playbackRate.value=pitch*ROWS[row]*(.98+Math.random()*.04);
-  gain.gain.value=loud*(lifted?.24:.74)*(.85+Math.random()*.25);
-  pan.pan.value=side*.3;
+  gain.gain.value=loud*(lifted?.36:.72)*(.85+Math.random()*.25);
+  pan.pan.value=side*.5;
   source.connect(gain).connect(pan).connect(out);
   source.start(lifted?0:context.currentTime+.012); // the key moves first, then it lands
 }
@@ -58,12 +59,16 @@ function turn(value){
   if(!on)context?.suspend().catch(()=>{});
   else if(context)wakeUp();
 }
-// With ?sound at the end of the address the page says how the sound is doing.
-if(new URLSearchParams(location.search).has('sound')){
+// With ?sound at the end of the address, or after five taps on the speaker, the page says how the sound is doing.
+let report=()=>{
+  report=()=>{};
   const line=document.createElement('pre');
   line.style.cssText='position:fixed;left:8px;bottom:8px;right:8px;margin:0;padding:8px;font:12px/1.4 monospace;white-space:pre-wrap;background:#000c;color:#fff;border-radius:8px;pointer-events:none;z-index:9';
   document.body.append(line);
-  setInterval(()=>{line.textContent=`version 3 · sound ${on?'on':'off'} · ${context?.state??'not made yet'} · made ${made} · clock ${context?.currentTime.toFixed(1)??'-'} · ${context?.sampleRate??'-'} Hz · session ${navigator.audioSession?.type??'none'} · ${trouble||'no trouble'}\n${(navigator.userAgent.match(/(iPhone OS|Android) [\d_.]+|Version\/[\d.]+|CriOS\/\d+|GSA\/\d+/g)||[]).join(' ')}`},300);
-}
+  setInterval(()=>{line.textContent=`version 4 · sound ${on?'on':'off'} · ${context?.state??'not made yet'} · made ${made} · clock ${context?.currentTime.toFixed(1)??'-'} · ${context?.sampleRate??'-'} Hz · session ${navigator.audioSession?.type??'none'} · ${trouble||'no trouble'}\n${(navigator.userAgent.match(/(iPhone OS|Android) [\d_.]+|Version\/[\d.]+|CriOS\/\d+|GSA\/\d+/g)||[]).join(' ')}`},300);
+};
+if(new URLSearchParams(location.search).has('sound'))report();
+let taps=[];
+document.getElementById('loud').addEventListener('click',()=>{taps=[...taps,performance.now()].slice(-5);if(taps.length===5&&taps[4]-taps[0]<3000)report()});
 return {play,turn};
 })();
