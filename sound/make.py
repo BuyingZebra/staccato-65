@@ -17,13 +17,13 @@ def read(p):
 def level(x):n=R//1000;m=len(x)//n;return np.sqrt((x[:m*n].reshape(m,n)**2).mean(1))
 def cut(x,start,ms):
     a=max(0,int(start*R/1000));y=x[a:a+int(ms*R/1000)].copy();y=np.pad(y,(0,int(ms*R/1000)-len(y)))
-    y[:48]*=np.linspace(0,1,48);n=int(R*.03);y[-n:]*=np.linspace(1,0,n)**2;return y
-def pair(x):   # the press and the letting go, each from just before its first real hit
+    y[:16]*=np.linspace(0,1,16);n=int(R*.03);y[-n:]*=np.linspace(1,0,n)**2;return y
+def pair(x):   # the press and the letting go, each from its first real hit, at most 4 ms before the hardest, so that it answers at once
     e=level(x);k=int(e.argmax());far=[i for i in range(len(e)) if abs(i-k)>=45]
     if not far:return
     o=max(far,key=lambda i:e[i])
     if e[o]<e.max()*.12:return
-    a,b=sorted((k,o));return [cut(x,max(0,next(i for i in range(max(0,q-9),q+1) if e[i]>e[q]*.2)-1),ms) for q,ms in((a,80),(b,60))]
+    a,b=sorted((k,o));return [cut(x,next(i for i in range(max(0,q-4),q+1) if e[i]>e[q]*.2),ms) for q,ms in((a,80),(b,60))]
 def spread(x):
     f=np.abs(np.fft.rfft(x,8192))**2;fr=np.fft.rfftfreq(8192,1/R);return np.array([f[(fr>=a)&(fr<b)].sum() for a,b in zip(EDGES,EDGES[1:])])
 def shape(x,gain):

@@ -9,6 +9,7 @@ const wake=list=>list.map(text=>{
   buffer.getChannelData(0).set(Float32Array.from(wave,v=>v/32768));
   return buffer;
 });
+// Made ready while the page loads, and woken by the first touch, so that the first key is as quick as the rest.
 function start(){
   context=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
   out=context.createGain();out.connect(context.destination);
@@ -16,7 +17,6 @@ function start(){
 }
 function play(size,side,row,lifted){
   if(!on)return;
-  if(!context)start();
   if(context.state!=='running')context.resume();
   const list=lifted?up:down,[pitch,loud]=SIZES[size];
   let take;do take=list[Math.random()*list.length|0];while(take===last);
@@ -26,7 +26,10 @@ function play(size,side,row,lifted){
   source.playbackRate.value=pitch*ROWS[row]*(.98+Math.random()*.04);
   gain.gain.value=loud*(lifted?.36:.72)*(.85+Math.random()*.25);
   pan.pan.value=side*.5;
-  source.connect(gain).connect(pan).connect(out);source.start();
+  source.connect(gain).connect(pan).connect(out);
+  source.start(lifted?0:context.currentTime+.012); // the key moves first, then it lands
 }
+start();
+for(const touch of['pointerdown','keydown'])addEventListener(touch,()=>{if(on&&context.state!=='running')context.resume()},true);
 return {play,turn(value){on=value}};
 })();

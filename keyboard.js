@@ -4,7 +4,7 @@
 (()=>{
 const board=document.getElementById('board'),page=document.getElementById('typed'),caps=document.getElementById('capsOn');
 const canvas=board.querySelector('canvas'),ink=canvas.getContext('2d');
-const depths=[0,.4,.8,1],downMs=70,upMs=110,still=matchMedia('(prefers-reduced-motion: reduce)');
+const depths=[0,.4,.8,1],downMs=40,upMs=110,still=matchMedia('(prefers-reduced-motion: reduce)');
 // Light and dark have a set of pictures each; the dark one is fetched when first wanted.
 const sets={},load=set=>sets[set]??=[1,2,3].map(n=>{const image=new Image();image.src=`pictures/${set}down-${n}.webp`;image.decode().catch(()=>{});return image});
 let sheets=load('');
@@ -29,8 +29,8 @@ function move(now){
   for(const key of moving){
     const {from,to}=key,down=to>from;
     const t=still.matches?1:Math.min(1,Math.max(0,now-key.began)/((down?downMs:upMs)*Math.abs(to-from)||1));
-    // Down: it gives way, then meets the stop. Up: the spring pushes hardest at the start.
-    key.at=from+(to-from)*(down?t**1.5:1-(1-t)**2);
+    // Both ways fastest at the start, and a press has a head start: over half the way down in its first picture.
+    key.at=from+(to-from)*(1-(1-t)**(down?1.5:2));
     draw(key);
     if(t===1)moving.delete(key);
   }
@@ -38,7 +38,7 @@ function move(now){
 }
 function go(key,to){
   if(key.to===to)return;
-  Object.assign(key,{from:key.at,to,began:performance.now()});
+  Object.assign(key,{from:key.at,to,began:performance.now()-(to?18:0)});
   moving.add(key);
   if(!frame)frame=requestAnimationFrame(move);
 }
