@@ -1,15 +1,14 @@
 # Makes ../takes.js, the sounds of the keys: python make.py "folder with the recordings"
 # The recordings are the "Single Keys" of Keyboard Soundpack #1 by Unicae Games (CC0, free for any use):
 # https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes
-# Each take is the hit of a real key, made darker, on a dense low body. What follows a hit in a recording is
-# mostly the room and the empty case around it, so that is damped away: it sounds hollow.
+# Each take is a real key, made darker and softer, with a dense low body put under it.
 import base64,glob,os,sys,wave
 import numpy as np
 R=44100;OUT=32000
 HERE=os.path.dirname(os.path.abspath(__file__));rng=np.random.default_rng(65)
 # How the loudness is spread, in parts: from, to (Hz), the real key, the body
 EDGES=[60,150,300,600,1200,2400,4800,9600,16000]
-WANT=[.2,1.5,6,16,36,26,6,.5]
+WANT=[.5,5,15,26,31,15,3,.3]
 def read(p):
     w=wave.open(p);n=w.getsampwidth();raw=np.frombuffer(w.readframes(w.getnframes()),np.uint8).reshape(-1,n)
     v=sum(raw[:,i].astype(np.int64)<<8*i for i in range(n));v=np.where(v>=1<<8*n-1,v-(1<<8*n),v)/2**(8*n-1)
@@ -30,22 +29,20 @@ def spread(x):
 def shape(x,gain):
     f=np.fft.rfft(x,16384);fr=np.maximum(np.fft.rfftfreq(16384,1/R),1);mid=np.sqrt(np.array(EDGES[:-1])*np.array(EDGES[1:]))
     return np.fft.irfft(f*10**np.interp(np.log(fr),np.log(mid),np.log10(gain),left=np.log10(gain[0]),right=-3))[:len(x)]
-def dry(x,hit,ms):   # left alone up to the hit, then damped fast
-    t=np.arange(len(x))/R*1000-hit-1.5;return x*np.exp(-np.maximum(t,0)/ms)
-def body(ms,up):   # many low tones, close together, all starting as one push and damped at once
+def body(ms,up):   # many low tones, close together and damped at once
     t=np.arange(int(ms*R/1000))/R;y=0*t
-    for n in range(40):
-        p=(n+rng.random()*.9)/40;f=(190 if up else 145)*(950/145)**p
-        y+=(.6+1.5*p*(1-.45*p))*rng.uniform(.8,1.2)*np.sin(2*np.pi*f*t+rng.uniform(-1.3,1.3))*np.exp(-t/((10 if up else 15)-6*p)*1000)*(1-np.exp(-t/.0009))
+    for n in range(30):
+        p=(n+rng.random()*.9)/30;f=(190 if up else 140)*(1100/140)**p
+        y+=(1-.55*p)*rng.uniform(.7,1.3)*np.sin(2*np.pi*f*t+rng.random()*6.283)*np.exp(-t/((10 if up else 14)-6*p)*1000)*(1-np.exp(-t/.0012))
     return y
 unit=lambda x:x/np.sqrt((x**2).sum())
 pairs=[p for p in(pair(read(f)) for f in sorted(glob.glob(os.path.join(sys.argv[1],'*.wav')))) if p]
 print(len(pairs),'usable of',len(glob.glob(os.path.join(sys.argv[1],'*.wav'))))
 takes=[]
-for side,under in((0,1.15),(1,.75)):
+for side,under in((0,.62),(1,.4)):
     real=[unit(p[side]) for p in pairs];mean=sum(spread(x) for x in real);gain=np.sqrt(np.array(WANT)/mean);gain=gain/gain.max();out=[]
     for x in real:
-        x=shape(x,gain);hit=int(level(x).argmax());x=unit(dry(x,hit,8));low=body(len(x)/R*1000,side)
+        x=unit(shape(x,gain));hit=int(level(x).argmax());low=body(len(x)/R*1000,side)
         low=np.concatenate([np.zeros(max(0,hit-1)*R//1000),low])[:len(x)]   # the body answers the hardest hit
         y=x+unit(low)*under;y[-960:]*=np.linspace(1,0,960)
         n=int(len(y)*OUT/R);f=np.fft.rfft(y);y=np.fft.irfft(f[:n//2+1],n)*n/len(y)
