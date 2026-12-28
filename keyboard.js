@@ -1,0 +1,149 @@
+'use strict';
+// A keyboard that follows what is typed. Every key was photographed in the 3D scene at three
+// depths with the keys around it up. A press plays through them on one canvas over the picture.
+(()=>{
+const board=document.getElementById('board'),page=document.getElementById('typed'),caps=document.getElementById('capsOn');
+const canvas=board.querySelector('canvas'),ink=canvas.getContext('2d');
+const depths=[0,.4,.8,1],downMs=70,upMs=110,still=matchMedia('(prefers-reduced-motion: reduce)');
+const sheets=[1,2,3].map(n=>{const image=new Image();image.src=`pictures/down-${n}.webp`;return image});
+for(const image of sheets)image.decode().catch(()=>{});
+// code, what it types, what it types with shift, and its place in the picture
+const keys=new Map(KEYBOARD.map(([code,plain,shifted,x,y,w,h])=>[code,{code,plain,shifted,x,y,w,h,at:0,from:0,to:0,began:0,since:0,holds:new Set()}]));
+
+// ---- Moving
+const moving=new Set();
+let frame=0;
+function draw(key){
+  const {x,y,w,h,at}=key;
+  ink.clearRect(x,y,w,h);
+  const n=depths.findLastIndex(d=>d<=at);
+  if(n)ink.drawImage(sheets[n-1],x,y,w,h,x,y,w,h);
+  if(n<3&&at>depths[n]){
+    ink.globalAlpha=(at-depths[n])/(depths[n+1]-depths[n]);
+    ink.drawImage(sheets[n],x,y,w,h,x,y,w,h);
+    ink.globalAlpha=1;
+  }
+}
+function move(now){
+  for(const key of moving){
+    const {from,to}=key,down=to>from;
+    const t=still.matches?1:Math.min(1,Math.max(0,now-key.began)/((down?downMs:upMs)*Math.abs(to-from)||1));
+    // Down: it gives way, then meets the stop. Up: the spring pushes hardest at the start.
+    key.at=from+(to-from)*(down?t**1.5:1-(1-t)**2);
+    draw(key);
+    if(t===1)moving.delete(key);
+  }
+  frame=moving.size?requestAnimationFrame(move):0;
+}
+function go(key,to){
+  if(key.to===to)return;
+  Object.assign(key,{from:key.at,to,began:performance.now()});
+  moving.add(key);
+  if(!frame)frame=requestAnimationFrame(move);
+}
+// A key stays down while anything holds it: the real key, a finger, or shift waiting for a letter.
+function hold(key,by){
+  if(!key)return;
+  clearTimeout(key.lifting);
+  key.holds.add(by);
+  key.since=performance.now();
+  go(key,1);
+}
+function lift(key,by){
+  if(!key?.holds.delete(by)||key.holds.size)return;
+  // Even the shortest tap gets all the way down.
+  key.lifting=setTimeout(go,Math.max(0,downMs+25-performance.now()+key.since),key,0);
+}
+function tap(key){hold(key,'tap');lift(key,'tap')}
+
+// ---- The real keyboard, while the window is in use
+const shifts=['ShiftLeft','ShiftRight'].map(code=>keys.get(code));
+// This board has no ` or F keys of its own: those are fn with esc, or fn with a number.
+const layered={Backquote:'Escape',F10:'Digit0',F11:'Minus',F12:'Equal'};
+for(let n=1;n<10;n++)layered['F'+n]='Digit'+n;
+const pressed=code=>layered[code]?[keys.get('Fn'),keys.get(layered[code])]:[keys.get(code)];
+page.addEventListener('keydown',e=>{
+  if(layered[e.code]){if(!e.repeat)for(const key of pressed(e.code))hold(key,'real'+e.code);return}
+  const key=keys.get(e.code);
+  caps.hidden=!e.getModifierState('CapsLock');
+  if(!key)return;
+  // Some computers report caps lock and keys pressed with cmd without ever saying they came up.
+  if(e.code==='CapsLock'||e.metaKey&&!e.code.startsWith('Meta')){if(!e.repeat)tap(key)}
+  else if(!e.repeat)hold(key,'real');
+});
+page.addEventListener('keyup',e=>{if(layered[e.code])for(const key of pressed(e.code))lift(key,'real'+e.code);else lift(keys.get(e.code),'real');caps.hidden=!e.getModifierState('CapsLock')});
+page.addEventListener('blur',()=>{for(const key of keys.values())for(const by of [...key.holds])if(String(by).startsWith('real'))lift(key,by)});
+// A phone's own keyboard gives letters, not keys.
+let known=0;
+page.addEventListener('keydown',e=>{if(keys.has(e.code)||layered[e.code])known=performance.now()},true);
+const typing=new Map([[' ','Space'],['\n','Enter']]);
+for(const {code,plain,shifted} of keys.values())if(plain?.length===1&&plain>' '){typing.set(plain,code);typing.set(shifted,'+'+code)}
+page.addEventListener('beforeinput',e=>{
+  if(performance.now()-known<60)return;
+  if(e.inputType.startsWith('delete'))return tap(keys.get('Backspace'));
+  if(e.inputType==='insertLineBreak')return tap(keys.get('Enter'));
+  const last=[...(e.data||'')].at(-1);
+  if(last==='`'||last==='~'){if(last==='~')tap(shifts[0]);tap(keys.get('Fn'));return tap(keys.get('Escape'))}
+  const code=typing.get(last==='’'||last==='‘'?"'":last==='“'||last==='”'?'"':last);
+  if(!code)return;
+  if(code[0]==='+')tap(shifts[0]);
+  tap(keys.get(code.replace('+','')));
+});
+
+// ---- A finger or the mouse on the picture
+let latched=false,capsOn=false;
+function latch(on){latched=on;if(on)hold(shifts[0],'latch');else lift(shifts[0],'latch')}
+function put(text){page.setRangeText(text,page.selectionStart,page.selectionEnd,'end')}
+function caret(at){page.setSelectionRange(at,at)}
+function type(key){
+  const {code,plain,shifted}=key,start=page.selectionStart,end=page.selectionEnd,text=page.value;
+  if(code==='Backspace'||code==='Delete'){
+    if(start!==end)put('');
+    else if(code==='Backspace'&&start)page.setRangeText('',start-1,start,'end');
+    else if(code==='Delete')page.setRangeText('',start,start+1,'end');
+  }else if(code==='ArrowLeft')caret(Math.max(0,start-1));
+  else if(code==='ArrowRight')caret(end+1);
+  else if(code==='PageUp')caret(0);
+  else if(code==='PageDown')caret(text.length);
+  else if(code==='ArrowUp'||code==='ArrowDown'){
+    const line=text.lastIndexOf('\n',start-1)+1,next=text.indexOf('\n',start);
+    if(code==='ArrowUp')caret(line?Math.min(line-1,text.lastIndexOf('\n',line-2)+1+start-line):0);
+    else if(next<0)caret(text.length);
+    else{const stop=text.indexOf('\n',next+1);caret(Math.min(next+1+start-line,stop<0?text.length:stop))}
+  }else if(code==='CapsLock'){capsOn=caps.hidden;caps.hidden=!capsOn}
+  else if(plain){
+    const letter=/^[a-z]$/.test(plain),upper=latched!==(letter&&!caps.hidden);
+    put(upper?shifted:plain);
+    if(latched)latch(false);
+  }
+  page.scrollTop=start===text.length?page.scrollHeight:page.scrollTop;
+}
+const fingers=new Map();
+canvas.addEventListener('pointerdown',e=>{
+  if(e.button)return;
+  const box=canvas.getBoundingClientRect(),x=(e.clientX-box.left)*canvas.width/box.width,y=(e.clientY-box.top)*canvas.height/box.height;
+  const key=[...keys.values()].find(k=>x>=k.x&&x<k.x+k.w&&y>=k.y&&y<k.y+k.h);
+  if(!key)return;
+  e.preventDefault();
+  canvas.setPointerCapture(e.pointerId);
+  if(shifts.includes(key)){tap(key);return latch(!latched)}
+  hold(key,e.pointerId);
+  type(key);
+  // Held down, it repeats, as on a real one.
+  const finger={key};
+  const again=()=>{type(key);finger.timer=setTimeout(again,45)};
+  if(!/^(Fn|Escape|Caps|Control|Alt|Meta|Insert|Page)/.test(key.code))finger.timer=setTimeout(again,450);
+  fingers.set(e.pointerId,finger);
+});
+function done(e){
+  const finger=fingers.get(e.pointerId);
+  if(!finger)return;
+  clearTimeout(finger.timer);
+  fingers.delete(e.pointerId);
+  lift(finger.key,e.pointerId);
+}
+canvas.addEventListener('pointerup',done);
+canvas.addEventListener('pointercancel',done);
+canvas.addEventListener('mousedown',e=>{e.preventDefault();page.focus({preventScroll:true})});
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+})();

@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>STACCATO-65</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="description" content="A keyboard that types along with you.">
+<meta name="theme-color" content="#e6e6e9">
+</head><body>
+<div class="box"><textarea id="typed" aria-label="Type here" spellcheck="false" autocomplete="off" autocapitalize="sentences" placeholder="Type something"></textarea><span id="capsOn" hidden>CAPS</span></div>
+<div id="board"><img src="pictures/up.webp" width="2400" height="853" alt="A small grey keyboard with light keys, a teal esc key, a red enter key and an amber space bar"><canvas width="2400" height="853" aria-hidden="true"></canvas></div>
+<script src="keys.js"></script>
+<script src="keyboard.js"></script>
+<script>if(matchMedia('(pointer:fine)').matches)document.getElementById('typed').focus()</script>
+</body></html>
