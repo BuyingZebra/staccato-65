@@ -32,7 +32,8 @@ function wakeUp(event){
   }
   try{
     // Without this an iPhone set to silent mutes the page, as if it were a ringtone.
-    if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback';
+    // Inside another page it may be refused, and then the keys must still sound.
+    try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch(e){trouble='session: '+e}
     // It needs a moment to start: quick taps must not throw it away and begin again each time.
     if(!context||touch&&event?.type==='touchend'&&now-madeAt>1500)make();
     if(!running())context.resume().catch(e=>{trouble=String(e)});
@@ -65,7 +66,7 @@ let report=()=>{
   const line=document.createElement('pre');
   line.style.cssText='position:fixed;left:8px;bottom:8px;right:8px;margin:0;padding:8px;font:12px/1.4 monospace;white-space:pre-wrap;background:#000c;color:#fff;border-radius:8px;pointer-events:none;z-index:9';
   document.body.append(line);
-  setInterval(()=>{line.textContent=`version 4 · sound ${on?'on':'off'} · ${context?.state??'not made yet'} · made ${made} · clock ${context?.currentTime.toFixed(1)??'-'} · ${context?.sampleRate??'-'} Hz · session ${navigator.audioSession?.type??'none'} · ${trouble||'no trouble'}\n${(navigator.userAgent.match(/(iPhone OS|Android) [\d_.]+|Version\/[\d.]+|CriOS\/\d+|GSA\/\d+/g)||[]).join(' ')}`},300);
+  setInterval(()=>{line.textContent=`version 5${self!==top?' (inside a page)':''} · sound ${on?'on':'off'} · ${context?.state??'not made yet'} · made ${made} · clock ${context?.currentTime.toFixed(1)??'-'} · ${context?.sampleRate??'-'} Hz · session ${navigator.audioSession?.type??'none'} · ${trouble||'no trouble'}\n${(navigator.userAgent.match(/(iPhone OS|Android) [\d_.]+|Version\/[\d.]+|CriOS\/\d+|GSA\/\d+/g)||[]).join(' ')}`},300);
 };
 if(new URLSearchParams(location.search).has('sound'))report();
 let taps=[];
