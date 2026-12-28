@@ -1,5 +1,5 @@
 # The keyboard in 3D, for Blender 5 as a Python module. Run by hand, see README.md:
-#   python scene.py look|all width samples      python scene.py crop width samples x0,x1,y0,y1 file.png
+#   python scene.py look|all|letters width samples      python scene.py crop width samples x0,x1,y0,y1 file.png
 import bpy,math,sys,os,numpy as np
 from PIL import Image,ImageDraw,ImageFont
 state,W,SPP=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]);KEYS={};SSS=float(os.environ.get('SSS','.7'));SC=float(os.environ.get('SC','.25'))
@@ -38,6 +38,8 @@ def material(name,rgb,rough=.42,sss=0,label=None,ink=None,box=None,grain=.012,sp
         ti=N.new('ShaderNodeTexImage');ti.image=im;ti.extension='CLIP';L.new(mp.outputs['Vector'],ti.inputs['Vector'])
         mx=N.new('ShaderNodeMix');mx.data_type='RGBA';mx.inputs['A'].default_value=lin(rgb);mx.inputs['B'].default_value=lin(ink);L.new(ti.outputs['Color'],mx.inputs['Factor']);L.new(mx.outputs['Result'],b.inputs['Base Color'])
         mr=N.new('ShaderNodeMix');mr.data_type='FLOAT';mr.inputs['A'].default_value=rough;mr.inputs['B'].default_value=.6;L.new(ti.outputs['Color'],mr.inputs['Factor']);L.new(mr.outputs['Result'],b.inputs['Roughness'])
+        if state=='letters':
+            b.inputs['Emission Color'].default_value=(1,1,1,1);L.new(ti.outputs['Color'],b.inputs['Emission Strength'])
     # Drawn touch, not physics: edges turned towards the lamp lean to a second colour.
     if glow:
         src=b.inputs['Base Color'].links;d=N.new('ShaderNodeVectorMath');d.operation='DOT_PRODUCT';d.inputs[1].default_value=LAMP;L.new(g.outputs['Normal'],d.inputs[0])
@@ -125,8 +127,8 @@ cx=x0+4.45;loft('pin',[ring(cx,y1+1.59,1.24,.5,.12,-2.5),ring(cx,y1+1.59,1.24,.5
 table=loft('table',[ring(0,0,400,400,1,-2.6),ring(0,0,.1,.1,.02,-2.6)],material('table',(186,187,186),.8,grain=.02))
 table.visible_camera=False;sc.render.film_transparent=True   # its light stays, the page makes the ground
 # The same lamp as for the four keys, further off so that a whole board is lit evenly.
-f=4;EX=.64;area(tuple(94*f*v for v in LAMP),52*f,205000*f*f*EX,(0,0,0),(1,.988,.97));area((60*f,-40*f,60*f),60*f,14000*f*f*EX,(0,0,0),(.95,.97,1))
-w=bpy.data.worlds.new('w');sc.world=w;w.use_nodes=True;w.node_tree.nodes['Background'].inputs[0].default_value=(1,1,1,1);w.node_tree.nodes['Background'].inputs[1].default_value=.10
+f=4;EX=0 if state=='letters' else .64;area(tuple(94*f*v for v in LAMP),52*f,205000*f*f*EX,(0,0,0),(1,.988,.97));area((60*f,-40*f,60*f),60*f,14000*f*f*EX,(0,0,0),(.95,.97,1))
+w=bpy.data.worlds.new('w');sc.world=w;w.use_nodes=True;w.node_tree.nodes['Background'].inputs[0].default_value=(1,1,1,1);w.node_tree.nodes['Background'].inputs[1].default_value=0 if state=='letters' else .10
 D=400;c=bpy.data.cameras.new('c');co=bpy.data.objects.new('c',c);sc.collection.objects.link(co);sc.camera=co;co.location=(0,0,D);c.sensor_width=36;c.sensor_fit='HORIZONTAL';c.lens=36*(D-.6)/FW;c.clip_end=900
 sc.render.engine='CYCLES';cy_=sc.cycles;cy_.samples=SPP;cy_.use_denoising=True;cy_.denoiser='OPENIMAGEDENOISE';cy_.max_bounces=6
 sc.render.resolution_x=W;sc.render.resolution_y=round(W*layout.H/layout.W);sc.view_settings.view_transform='Standard';sc.render.image_settings.file_format='PNG';sc.render.image_settings.color_mode='RGBA';sc.render.use_persistent_data=True
@@ -135,6 +137,11 @@ def shoot(file,crop=None):
     if crop:sc.render.border_min_x,sc.render.border_max_x,sc.render.border_min_y,sc.render.border_max_y=crop
     bpy.ops.render.render(write_still=True);print('SHOT',file,flush=True)
 if state=='look':shoot('look.png')
+elif state=='letters':   # they light nothing around them, so all keys can go down in one picture
+    for n,d in enumerate((0,.6,1.2,1.5)):
+        for k in layout.KEYS:
+            for o in KEYS[k['code']]['parts']:o.location.z=-d
+        shoot(f'letters-{n}.png')
 elif state=='crop':shoot(sys.argv[5],tuple(map(float,sys.argv[4].split(','))))
 else:
     cy_.samples=64;shoot('up.png');cy_.samples=SPP   # its outline shows, so it gets more

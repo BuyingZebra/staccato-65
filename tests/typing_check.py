@@ -32,6 +32,11 @@ with sync_playwright() as p:
     click('ShiftLeft');g.wait_for_timeout(300);print('shift waits:',down());click('KeyQ');g.wait_for_timeout(300);print('then:',repr(down()))
     g.evaluate("()=>{window.n=0;const r=window.requestAnimationFrame.bind(window);window.requestAnimationFrame=f=>{window.n++;return r(f)}}");g.wait_for_timeout(500);print('frames while idle',g.evaluate('n'))
     g.click('#typed');g.keyboard.down('ShiftLeft');g.keyboard.down('KeyG');g.keyboard.down('Space');g.keyboard.down('Escape');g.wait_for_timeout(200);O and g.screenshot(path=O+'/wide.png');g.keyboard.up('KeyG');g.keyboard.up('ShiftLeft');print('faults',F)
+    # light and dark, and the sound
+    look=lambda:g.evaluate("[document.documentElement.classList.contains('dark'),getComputedStyle(document.querySelector('.night')).opacity,document.querySelector('.night').naturalWidth,document.activeElement.id]")
+    g.click('#dark');g.wait_for_timeout(1500);print('dark',look());g.keyboard.down('KeyG');g.keyboard.down('Enter');g.wait_for_timeout(200);O and g.screenshot(path=O+'/dark.png');g.keyboard.up('KeyG');g.keyboard.up('Enter')
+    g.click('text=Thocky');g.reload();g.wait_for_timeout(1500);print('after a reload',look(),g.evaluate("feels.elements.feel.value"))
+    g.click('#dark');g.wait_for_timeout(900);print('light again',look());print('faults',F)
     # phone: letters without keys, as phone keyboards send them
     g=b.new_context(viewport={'width':393,'height':759},device_scale_factor=3,has_touch=True,is_mobile=True).new_page();g.on('pageerror',lambda e:F.append(str(e)));g.goto(u);g.wait_for_timeout(900);g.tap('#typed')
     s=g.context.new_cdp_session(g);out=[]

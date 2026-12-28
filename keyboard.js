@@ -5,8 +5,9 @@
 const board=document.getElementById('board'),page=document.getElementById('typed'),caps=document.getElementById('capsOn');
 const canvas=board.querySelector('canvas'),ink=canvas.getContext('2d');
 const depths=[0,.4,.8,1],downMs=70,upMs=110,still=matchMedia('(prefers-reduced-motion: reduce)');
-const sheets=[1,2,3].map(n=>{const image=new Image();image.src=`pictures/down-${n}.webp`;return image});
-for(const image of sheets)image.decode().catch(()=>{});
+// Light and dark have a set of pictures each; the dark one is fetched when first wanted.
+const sets={},load=set=>sets[set]??=[1,2,3].map(n=>{const image=new Image();image.src=`pictures/${set}down-${n}.webp`;image.decode().catch(()=>{});return image});
+let sheets=load('');
 // code, what it types, what it types with shift, and its place in the picture
 const keys=new Map(KEYBOARD.map(([code,plain,shifted,x,y,w,h])=>[code,{code,plain,shifted,x,y,w,h,at:0,from:0,to:0,began:0,since:0,holds:new Set()}]));
 
@@ -41,10 +42,12 @@ function go(key,to){
   moving.add(key);
   if(!frame)frame=requestAnimationFrame(move);
 }
+const sound=(key,up)=>Sound.play(key.code==='Space'?'space':key.w>canvas.width/12?'wide':'letter',(key.x+key.w/2)/canvas.width*2-1,up);
 // A key stays down while anything holds it: the real key, a finger, or shift waiting for a letter.
 function hold(key,by){
   if(!key)return;
   clearTimeout(key.lifting);
+  if(!key.holds.size)sound(key,false);
   key.holds.add(by);
   key.since=performance.now();
   go(key,1);
@@ -52,7 +55,7 @@ function hold(key,by){
 function lift(key,by){
   if(!key?.holds.delete(by)||key.holds.size)return;
   // Even the shortest tap gets all the way down.
-  key.lifting=setTimeout(go,Math.max(0,downMs+25-performance.now()+key.since),key,0);
+  key.lifting=setTimeout(()=>{go(key,0);sound(key,true)},Math.max(0,downMs+25-performance.now()+key.since));
 }
 function tap(key){hold(key,'tap');lift(key,'tap')}
 
@@ -146,4 +149,24 @@ canvas.addEventListener('pointerup',done);
 canvas.addEventListener('pointercancel',done);
 canvas.addEventListener('mousedown',e=>{e.preventDefault();page.focus({preventScroll:true})});
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
+
+// ---- Light or dark, and the sound: both remembered
+const keep=(name,value)=>{try{localStorage.setItem('staccato65.'+name,value)}catch{}},kept=name=>{try{return localStorage.getItem('staccato65.'+name)}catch{}};
+const dark=document.getElementById('dark'),night=board.querySelector('.night');
+async function light(on){
+  dark.setAttribute('aria-pressed',on);
+  if(on&&!night.src)night.src='pictures/dark-up.webp';
+  const next=load(on?'dark-':'');
+  await Promise.allSettled([on&&night.decode(),...next.map(image=>image.decode())]);
+  if(dark.getAttribute('aria-pressed')!==String(on))return;
+  document.documentElement.classList.toggle('dark',on);
+  sheets=next;
+  for(const key of keys.values())if(key.at)draw(key);
+}
+dark.addEventListener('click',()=>{const on=dark.getAttribute('aria-pressed')!=='true';keep('dark',on);light(on);page.focus({preventScroll:true})});
+if(kept('dark')==='true')light(true);
+const feels=document.getElementById('feels');
+if(Sound.feels.includes(kept('sound')))feels.elements.feel.value=kept('sound');
+Sound.choose(feels.elements.feel.value);
+feels.addEventListener('change',()=>{const feel=feels.elements.feel.value;Sound.choose(feel);keep('sound',feel);tap(keys.get('Space'))});
 })();
