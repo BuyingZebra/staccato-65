@@ -48,8 +48,8 @@ function play(size,side,row,lifted){
   const source=context.createBufferSource(),gain=context.createGain(),pan=context.createStereoPanner();
   source.buffer=take;
   source.playbackRate.value=pitch*ROWS[row]*(.98+Math.random()*.04);
-  gain.gain.value=loud*(lifted?.36:.72)*(.85+Math.random()*.25);
-  pan.pan.value=side*.5;
+  gain.gain.value=loud*(lifted?.24:.74)*(.85+Math.random()*.25);
+  pan.pan.value=side*.3;
   source.connect(gain).connect(pan).connect(out);
   source.start(lifted?0:context.currentTime+.012); // the key moves first, then it lands
 }
