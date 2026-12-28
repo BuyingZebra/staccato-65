@@ -3,21 +3,45 @@
 const Sound=(()=>{
 const SIZES={letter:[1,1],wide:[.9,1.1],space:[.76,1.3]}; // pitch, loudness
 const ROWS=[1.05,1.02,1,.98,.96];                         // keys further back sound a little higher
-let on=true,out=null,context=null,waiting=false,down,up,last;
-const wake=list=>list.map(text=>{
-  const bytes=Uint8Array.from(atob(text),c=>c.charCodeAt(0)),wave=new Int16Array(bytes.buffer),buffer=context.createBuffer(1,wave.length,TAKES.rate);
+const ready=list=>list.map(text=>{
+  const bytes=Uint8Array.from(atob(text),c=>c.charCodeAt(0)),wave=new Int16Array(bytes.buffer);
+  const buffer=new AudioBuffer({length:wave.length,numberOfChannels:1,sampleRate:TAKES.rate});
   buffer.getChannelData(0).set(Float32Array.from(wave,v=>v/32768));
   return buffer;
 });
-// Made ready while the page loads, and woken by the first touch, so that the first key is as quick as the rest.
-function start(){
-  context=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
+const down=ready(TAKES.down),up=ready(TAKES.up),touch=matchMedia('(pointer:coarse)').matches;
+let on=true,out=null,context=null,last,missed=null,clock=-1,seen=0,made=0,trouble='';
+const running=()=>context?.state==='running';
+function make(){
+  context?.close().catch(()=>{});
+  const mine=context=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
   out=context.createGain();out.connect(context.destination);
-  down=wake(TAKES.down);up=wake(TAKES.up);
+  made++;clock=-1;
+  // The one key that was pressed before there was sound is heard as soon as there is.
+  context.addEventListener('statechange',()=>{if(mine!==context||!running()||!missed)return;const {key,at}=missed;missed=null;if(performance.now()-at<700)play(...key)});
 }
+// A computer has its sound made while the page loads, so that the first key is as quick as the rest.
+// A phone allows it only from within a touch, as the finger comes up, and an iPhone may stay silent
+// for good if it was made any earlier. So there it is made in the touch, and made anew if it is ever
+// found asleep (a call, another app) or standing still.
+function wakeUp(event){
+  if(!on)return;
+  const now=performance.now();
+  if(running()){
+    if(context.currentTime!==clock||now-seen<200){if(now-seen>=200){clock=context.currentTime;seen=now}return}
+  }
+  try{
+    // Without this an iPhone set to silent mutes the page, as if it were a ringtone.
+    if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback';
+    if(!context||touch&&event?.type==='touchend')make();
+    if(!running())context.resume().catch(e=>{trouble=String(e)});
+  }catch(e){trouble=String(e)}
+}
+if(!touch)make();
+for(const type of touch?['touchend','click','keydown']:['pointerdown','keydown'])addEventListener(type,wakeUp,true);
 function play(size,side,row,lifted){
   if(!on)return;
-  if(context.state!=='running'){wakeUp();if(waiting)return;waiting=true} // one key may wait for it, not a pile
+  if(!running()){if(!lifted)missed={key:[size,side,row,lifted],at:performance.now()};if(context)wakeUp();return}
   const list=lifted?up:down,[pitch,loud]=SIZES[size];
   let take;do take=list[Math.random()*list.length|0];while(take===last);
   last=take;
@@ -29,16 +53,17 @@ function play(size,side,row,lifted){
   source.connect(gain).connect(pan).connect(out);
   source.start(lifted?0:context.currentTime+.012); // the key moves first, then it lands
 }
-// Phones allow sound only once a finger comes up, computers as soon as a key goes down. A phone may also
-// put it to sleep again after a call or another app, so every touch checks.
-function wakeUp(){
-  if(!on||context.state==='running')return;
-  // Without this an iPhone set to silent mutes the page, as if it were a ringtone.
-  if(navigator.audioSession)navigator.audioSession.type='playback';
-  context.resume().catch(()=>{});
+function turn(value){
+  on=value;
+  if(!on)context?.suspend().catch(()=>{});
+  else if(context)wakeUp();
 }
-start();
-context.addEventListener('statechange',()=>{if(context.state==='running')waiting=false});
-for(const touch of['pointerdown','pointerup','touchend','click','keydown'])addEventListener(touch,wakeUp,true);
-return {play,turn(value){on=value;if(!on&&navigator.audioSession)navigator.audioSession.type='auto'}};
+// With ?sound at the end of the address the page says how the sound is doing.
+if(new URLSearchParams(location.search).has('sound')){
+  const line=document.createElement('pre');
+  line.style.cssText='position:fixed;left:8px;bottom:8px;right:8px;margin:0;padding:8px;font:12px/1.4 monospace;white-space:pre-wrap;background:#000c;color:#fff;border-radius:8px;pointer-events:none;z-index:9';
+  document.body.append(line);
+  setInterval(()=>{line.textContent=`version 3 · sound ${on?'on':'off'} · ${context?.state??'not made yet'} · made ${made} · clock ${context?.currentTime.toFixed(1)??'-'} · ${context?.sampleRate??'-'} Hz · session ${navigator.audioSession?.type??'none'} · ${trouble||'no trouble'}\n${(navigator.userAgent.match(/(iPhone OS|Android) [\d_.]+|Version\/[\d.]+|CriOS\/\d+|GSA\/\d+/g)||[]).join(' ')}`},300);
+}
+return {play,turn};
 })();
