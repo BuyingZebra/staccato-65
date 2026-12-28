@@ -12,6 +12,7 @@ number. It is drawn at life size, 19.05 mm from key to key, on a screen of 96 pi
 ## How it works
 
 Plain HTML, CSS and JavaScript, with nothing to build. GitHub Pages serves the `main` branch as it is.
+Before each release run `python stamp.py`, or browsers may mix the new page with old files for a while.
 
 - `index.html`, `style.css`: the box, the board, and the page's own gradient and soft shadow.
 - `keyboard.js`: typing. A press plays through three pictures of the key, each a little deeper, on a canvas.

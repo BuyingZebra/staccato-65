@@ -8,6 +8,9 @@ sv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Q,directory
 
 # which keys are not at rest: any ink inside their place on the canvas
 DOWN="""()=>{const c=document.querySelector('#board canvas').getContext('2d');return KEYBOARD.filter(k=>c.getImageData(k[3]+(k[5]>>1),k[4]+(k[6]>>1),1,1).data[3]>200).map(k=>k[0]).join()}"""
+import hashlib,re
+for f,v in re.findall(r'"([\w-]+\.(?:css|js))(?:\?v=(\w+))?"',open(ROOT+'/index.html').read()):
+    assert v==hashlib.sha256(open(ROOT+'/'+f,'rb').read()).hexdigest()[:8],f+' changed: run python stamp.py'
 with sync_playwright() as p:
     b=p.chromium.launch();g=b.new_context(viewport={'width':1366,'height':850},device_scale_factor=1.5).new_page();F=[];g.on('pageerror',lambda e:F.append(str(e)));g.on('response',lambda r:r.status>=400 and F.append(r.url));g.goto(u);g.wait_for_timeout(900)
     print('ready to type',g.evaluate('document.activeElement.id'),'| scroll',g.evaluate('[document.documentElement.scrollHeight,innerHeight,document.documentElement.scrollWidth]'),'| key pitch px',g.evaluate("(KEYBOARD.find(k=>k[0]=='KeyS')[3]-KEYBOARD.find(k=>k[0]=='KeyA')[3])*document.querySelector('#board').clientWidth/2400"));down=lambda:g.evaluate(DOWN);val=lambda:g.evaluate("typed.value");codes=g.evaluate("KEYBOARD")
