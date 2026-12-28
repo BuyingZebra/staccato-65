@@ -3,7 +3,7 @@
 const Sound=(()=>{
 const SIZES={letter:[1,1],wide:[.9,1.1],space:[.76,1.3]}; // pitch, loudness
 const ROWS=[1.05,1.02,1,.98,.96];                         // keys further back sound a little higher
-let on=true,out=null,context=null,down,up,last;
+let on=true,out=null,context=null,waiting=false,down,up,last;
 const wake=list=>list.map(text=>{
   const bytes=Uint8Array.from(atob(text),c=>c.charCodeAt(0)),wave=new Int16Array(bytes.buffer),buffer=context.createBuffer(1,wave.length,TAKES.rate);
   buffer.getChannelData(0).set(Float32Array.from(wave,v=>v/32768));
@@ -17,7 +17,7 @@ function start(){
 }
 function play(size,side,row,lifted){
   if(!on)return;
-  if(context.state!=='running')context.resume();
+  if(context.state!=='running'){wakeUp();if(waiting)return;waiting=true} // one key may wait for it, not a pile
   const list=lifted?up:down,[pitch,loud]=SIZES[size];
   let take;do take=list[Math.random()*list.length|0];while(take===last);
   last=take;
@@ -29,7 +29,16 @@ function play(size,side,row,lifted){
   source.connect(gain).connect(pan).connect(out);
   source.start(lifted?0:context.currentTime+.012); // the key moves first, then it lands
 }
+// Phones allow sound only once a finger comes up, computers as soon as a key goes down. A phone may also
+// put it to sleep again after a call or another app, so every touch checks.
+function wakeUp(){
+  if(!on||context.state==='running')return;
+  // Without this an iPhone set to silent mutes the page, as if it were a ringtone.
+  if(navigator.audioSession)navigator.audioSession.type='playback';
+  context.resume().catch(()=>{});
+}
 start();
-for(const touch of['pointerdown','keydown'])addEventListener(touch,()=>{if(on&&context.state!=='running')context.resume()},true);
-return {play,turn(value){on=value}};
+context.addEventListener('statechange',()=>{if(context.state==='running')waiting=false});
+for(const touch of['pointerdown','pointerup','touchend','click','keydown'])addEventListener(touch,wakeUp,true);
+return {play,turn(value){on=value;if(!on&&navigator.audioSession)navigator.audioSession.type='auto'}};
 })();
