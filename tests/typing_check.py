@@ -16,14 +16,15 @@ with sync_playwright() as p:
     print('ready to type',g.evaluate('document.activeElement.id'),'| scroll',g.evaluate('[document.documentElement.scrollHeight,innerHeight,document.documentElement.scrollWidth]'),'| key pitch px',g.evaluate("(KEYBOARD.find(k=>k[0]=='KeyS')[3]-KEYBOARD.find(k=>k[0]=='KeyA')[3])*document.querySelector('#board').clientWidth/2400"));down=lambda:g.evaluate(DOWN);val=lambda:g.evaluate("typed.value");codes=g.evaluate("KEYBOARD")
     g.click('#typed');bad=[]
     for c in codes:
-        if c[0] in('Tab','Fn'):continue
+        if c[0] in('Fn',):continue
         g.keyboard.down(c[0]);g.wait_for_timeout(95);d=down();g.keyboard.up(c[0]);g.wait_for_timeout(5)
         if c[0] not in d.split(','):bad.append((c[0],d))
+        if c[0]=='Tab':g.focus('#typed')
     for c in('Backquote','F5'):g.keyboard.down(c);g.wait_for_timeout(120);print(c,'->',down());g.keyboard.up(c);g.wait_for_timeout(250)
     g.wait_for_timeout(400);print('every key follows, except',bad,'| left down:',repr(down()))
     g.fill('#typed','');g.click('#typed');g.keyboard.type('Hi there, it works! 100% (ok)',delay=30);g.wait_for_timeout(350);print(repr(val()),'left down:',repr(down()))
     g.keyboard.down('ShiftLeft');g.keyboard.down('KeyA');g.keyboard.down('KeyL');g.wait_for_timeout(150);print('three at once:',down())
-    g.locator('#typed').blur();g.wait_for_timeout(300);print('after leaving the window:',repr(down()));[g.keyboard.up(k) for k in('ShiftLeft','KeyA','KeyL')]
+    g.evaluate("dispatchEvent(new Event('blur'))");g.wait_for_timeout(300);print('after leaving the window:',repr(down()));[g.keyboard.up(k) for k in('ShiftLeft','KeyA','KeyL')]
     # mouse on the picture
     g.fill('#typed','')
     def at(code):
@@ -33,6 +34,20 @@ with sync_playwright() as p:
     for k in('ShiftLeft','KeyH','KeyE','KeyY','ShiftRight','Digit1','Enter','KeyO','KeyK','ArrowLeft','KeyX','ArrowUp','CapsLock','KeyB','CapsLock','KeyB','ArrowDown','Backspace'):click(k)
     print('by mouse',repr(val()),'focus',g.evaluate("document.activeElement.id"));click('KeyZ',700);print('held',repr(val()))
     click('ShiftLeft');g.wait_for_timeout(300);print('shift waits:',down());click('KeyQ');g.wait_for_timeout(300);print('then:',repr(down()))
+    # held for a second, every key stays down: the real one, then with the mouse on the picture
+    short=[]
+    for i in range(0,len(codes),6):
+        some=[c[0] for c in codes[i:i+6] if c[0]!='Fn']
+        for c in some:g.keyboard.down(c)
+        g.wait_for_timeout(500);d=down().split(',');short+=[c for c in some if c not in d]
+        for c in some:g.keyboard.up(c)
+        g.focus('#typed')
+    if g.evaluate("!capsOn.hidden"):g.keyboard.press('CapsLock')
+    for c in('CapsLock','ShiftLeft','ShiftRight','Tab','Fn','ControlLeft','Escape','Insert','PageUp','Enter'):
+        g.mouse.move(*at(c));g.mouse.down();g.wait_for_timeout(500);d=down()
+        if c not in d.split(','):short.append('mouse '+c)
+        g.mouse.up()
+    click('CapsLock');click('KeyA');g.wait_for_timeout(300);print('do not stay down while held:',short,'| still down after:',repr(down()))
     g.evaluate("()=>{window.n=0;const r=window.requestAnimationFrame.bind(window);window.requestAnimationFrame=f=>{window.n++;return r(f)}}");g.wait_for_timeout(500);print('frames while idle',g.evaluate('n'))
     g.click('#typed');g.keyboard.down('ShiftLeft');g.keyboard.down('KeyG');g.keyboard.down('Space');g.keyboard.down('Escape');g.wait_for_timeout(200);O and g.screenshot(path=O+'/wide.png');g.keyboard.up('KeyG');g.keyboard.up('ShiftLeft');print('faults',F)
     # light and dark, and the sound
@@ -55,4 +70,10 @@ with sync_playwright() as p:
         g.set_viewport_size({'width':w,'height':h});g.wait_for_timeout(250);g.evaluate("typed.value=''")
         size=[finger(c) for c in('KeyT','Digit1','ArrowLeft','Slash','KeyQ')][0];g.wait_for_timeout(120)
         print(name,repr(g.evaluate('typed.value')),'key',size,'px, all on screen',fits(),'own keyboard',g.evaluate('typed.inputMode'));O and g.screenshot(path=O+'/phone-'+name.replace(' ','-')+'.png')
+    g.set_viewport_size({'width':759,'height':343});g.wait_for_timeout(250);g.evaluate("typed.value=''");q=g.locator('#board canvas').bounding_box()
+    def spot(code,n):c=next(c for c in codes if c[0]==code);return {'x':q['x']+q['width']*(c[3]+c[5]/2)/2400,'y':q['y']+q['height']*(c[4]+c[6]/2)/853,'id':n}
+    touch=lambda kind,*a:(s.send('Input.dispatchTouchEvent',{'type':kind,'touchPoints':list(a)}),g.wait_for_timeout(120))
+    S,A,B=spot('ShiftLeft',1),spot('KeyA',2),spot('KeyB',2)
+    touch('touchStart',S);touch('touchStart',S,A);both=g.evaluate(DOWN);touch('touchEnd');touch('touchStart',B);touch('touchEnd');touch('touchStart',S);touch('touchEnd');touch('touchStart',B);touch('touchEnd');touch('touchStart',B);touch('touchEnd');g.wait_for_timeout(250)
+    print('shift held with a letter, a letter, shift tapped, two letters (AbBb):',both,repr(g.evaluate('typed.value')),'left down',repr(g.evaluate(DOWN)))
     print(F);b.close()

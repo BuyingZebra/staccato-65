@@ -59,26 +59,28 @@ function lift(key,by){
 }
 function tap(key){hold(key,'tap');lift(key,'tap')}
 
-// ---- The real keyboard, while the window is in use
+// ---- The real keyboard, while the window is in use. Every key stays down for as long as it is held,
+// also when it moves on to another part of the page, as tab does.
+// A Mac says nothing when caps lock, or a key pressed with cmd, comes up: there those are only tapped.
+const mac=/Mac|iPhone|iPad/.test(navigator.platform);
 const shifts=['ShiftLeft','ShiftRight'].map(code=>keys.get(code));
 // This board has no ` or F keys of its own: those are fn with esc, or fn with a number.
 const layered={Backquote:'Escape',F10:'Digit0',F11:'Minus',F12:'Equal'};
 for(let n=1;n<10;n++)layered['F'+n]='Digit'+n;
 const pressed=code=>layered[code]?[keys.get('Fn'),keys.get(layered[code])]:[keys.get(code)];
-page.addEventListener('keydown',e=>{
+addEventListener('keydown',e=>{
   if(layered[e.code]){if(!e.repeat)for(const key of pressed(e.code))hold(key,'real'+e.code);return}
   const key=keys.get(e.code);
   caps.hidden=!e.getModifierState('CapsLock');
   if(!key)return;
-  // Some computers report caps lock and keys pressed with cmd without ever saying they came up.
-  if(e.code==='CapsLock'||e.metaKey&&!e.code.startsWith('Meta')){if(!e.repeat)tap(key)}
+  if(mac&&(e.code==='CapsLock'||e.metaKey&&!e.code.startsWith('Meta'))){if(!e.repeat)tap(key)}
   else if(!e.repeat)hold(key,'real');
 });
-page.addEventListener('keyup',e=>{if(layered[e.code])for(const key of pressed(e.code))lift(key,'real'+e.code);else lift(keys.get(e.code),'real');caps.hidden=!e.getModifierState('CapsLock')});
-page.addEventListener('blur',()=>{for(const key of keys.values())for(const by of [...key.holds])if(String(by).startsWith('real'))lift(key,by)});
+addEventListener('keyup',e=>{if(layered[e.code])for(const key of pressed(e.code))lift(key,'real'+e.code);else lift(keys.get(e.code),'real');caps.hidden=!e.getModifierState('CapsLock')});
+addEventListener('blur',()=>{for(const key of keys.values())for(const by of [...key.holds])if(String(by).startsWith('real'))lift(key,by)});
 // A phone's own keyboard gives letters, not keys.
 let known=0;
-page.addEventListener('keydown',e=>{if(keys.has(e.code)||layered[e.code])known=performance.now()},true);
+addEventListener('keydown',e=>{if(keys.has(e.code)||layered[e.code])known=performance.now()},true);
 const typing=new Map([[' ','Space'],['\n','Enter']]);
 for(const {code,plain,shifted} of keys.values())if(plain?.length===1&&plain>' '){typing.set(plain,code);typing.set(shifted,'+'+code)}
 page.addEventListener('beforeinput',e=>{
@@ -94,12 +96,14 @@ page.addEventListener('beforeinput',e=>{
 });
 
 // ---- A finger or the mouse on the picture
-let latched=false,capsOn=false;
-function latch(on){latched=on;if(on)hold(shifts[0],'latch');else lift(shifts[0],'latch')}
+// Shift works while it is held, by a finger or on the real keyboard. Only tapped, it stays down for one letter.
+let latched=null,capsOn=false;
+const shifted=()=>shifts.some(key=>key.holds.size);
+function latch(key){if(latched)lift(latched,'latch');latched=key;if(key)hold(key,'latch')}
 function put(text){page.setRangeText(text,page.selectionStart,page.selectionEnd,'end')}
 function caret(at){page.setSelectionRange(at,at)}
 function type(key){
-  const {code,plain,shifted}=key,start=page.selectionStart,end=page.selectionEnd,text=page.value;
+  const {code,plain}=key,start=page.selectionStart,end=page.selectionEnd,text=page.value;
   if(code==='Backspace'||code==='Delete'){
     if(start!==end)put('');
     else if(code==='Backspace'&&start)page.setRangeText('',start-1,start,'end');
@@ -115,9 +119,10 @@ function type(key){
     else{const stop=text.indexOf('\n',next+1);caret(Math.min(next+1+start-line,stop<0?text.length:stop))}
   }else if(code==='CapsLock'){capsOn=caps.hidden;caps.hidden=!capsOn}
   else if(plain){
-    const letter=/^[a-z]$/.test(plain),upper=latched!==(letter&&!caps.hidden);
-    put(upper?shifted:plain);
-    if(latched)latch(false);
+    const letter=/^[a-z]$/.test(plain),upper=shifted()!==(letter&&!caps.hidden);
+    put(upper?key.shifted:plain);
+    if(latched)latch(null);
+    for(const finger of fingers.values())finger.used=true;
   }
   page.scrollTop=start===text.length?page.scrollHeight:page.scrollTop;
 }
@@ -134,11 +139,15 @@ canvas.addEventListener('pointerdown',e=>{
   if(!key)return;
   e.preventDefault();
   canvas.setPointerCapture(e.pointerId);
-  if(shifts.includes(key)){tap(key);return latch(!latched)}
   hold(key,e.pointerId);
+  const finger={key,used:false};
+  if(shifts.includes(key)){
+    finger.was=latched;
+    if(latched)latch(null);
+    return fingers.set(e.pointerId,finger);
+  }
   type(key);
   // Held down, it repeats, as on a real one.
-  const finger={key};
   const again=()=>{type(key);finger.timer=setTimeout(again,45)};
   if(!/^(Fn|Escape|Caps|Control|Alt|Meta|Insert|Page)/.test(key.code))finger.timer=setTimeout(again,450);
   fingers.set(e.pointerId,finger);
@@ -148,6 +157,7 @@ function done(e){
   if(!finger)return;
   clearTimeout(finger.timer);
   fingers.delete(e.pointerId);
+  if(shifts.includes(finger.key)&&!finger.used&&!finger.was&&e.type==='pointerup')latch(finger.key);
   lift(finger.key,e.pointerId);
 }
 canvas.addEventListener('pointerup',done);
