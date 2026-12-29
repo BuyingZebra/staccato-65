@@ -11,7 +11,7 @@ def release(n):
     open(d+'/ui/style.css','a').write(f'/* {n} */');subprocess.run([sys.executable,d+'/kit/stamp.py'],check=True)
     for w,_,some in os.walk(d):
         for f in some:os.utime(w+'/'+f,(n*1e6,n*1e6))   # the server tells new from old by the time, in whole seconds
-for n in(901,902,903):release(n)
+for n in(901,902,903,904):release(n)
 N={'root':f'{T}/901','bad':None}
 class H(http.server.SimpleHTTPRequestHandler):
     def translate_path(s,p):return N['root']+'/'+p.split('?')[0].lstrip('/')
@@ -39,8 +39,11 @@ with sync_playwright() as p:
     assert now(g)=='Version: 9.0.1' and g.evaluate('Sheet.value()')=='hello';g.click('#dark');assert wait(g,lambda g:g.evaluate("document.documentElement.classList.contains('dark')"));print('opens, types and turns dark offline: pass');g.click('#dark')
     c.set_offline(False);N['root']=f'{T}/902';back(g);g.wait_for_timeout(2500);assert now(g)=='Version: 9.0.1' and g.evaluate('Sheet.value()')=='hello';print('typed text is never lost to a release: pass')
     g.evaluate('Sheet.selectAll(),Sheet.erase(true)');back(g);assert wait(g,lambda g:now(g)=='Version: 9.0.2');g.wait_for_timeout(1500);assert g.evaluate('+sessionStorage.opened')==3;print('then takes it by itself, with one reload: pass')
-    N.update(root=f'{T}/903',bad='down-2');back(g);g.wait_for_timeout(2500);assert now(g)=='Version: 9.0.2';g.reload();assert now(g)=='Version: 9.0.2';print('half a release is not taken: pass')
-    N['bad']=None;back(g);assert wait(g,lambda g:now(g)=='Version: 9.0.3')
+    # Another page lets the release in while this one is in use: it follows as soon as it is free.
+    N['root']=f'{T}/903';g.keyboard.type('busy');h=page();back(h);assert wait(h,lambda h:now(h)=='Version: 9.0.3');h.close();assert now(g)=='Version: 9.0.2' and g.evaluate('Sheet.value()')=='busy'
+    g.evaluate('Sheet.selectAll(),Sheet.erase(true)');back(g);assert wait(g,lambda g:now(g)=='Version: 9.0.3');print('a page in use follows later: pass')
+    N.update(root=f'{T}/904',bad='down-2');back(g);g.wait_for_timeout(2500);assert now(g)=='Version: 9.0.3';g.reload();assert now(g)=='Version: 9.0.3';print('half a release is not taken: pass')
+    N['bad']=None;back(g);assert wait(g,lambda g:now(g)=='Version: 9.0.4')
     k=g.evaluate('caches.keys()');assert len(k)==2 and 'other-app 1' in k,k;print('takes it once whole, clears its own old copies and nobody else\'s: pass')
     assert not F,F;b.close()
 shutil.rmtree(T)

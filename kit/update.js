@@ -3,10 +3,14 @@
 // going on, and then takes over with one reload. An app says when it is busy: Update.waitWhile(()=>...).
 const Update=(()=>{
 const reasons=[];
-let copy=null,first=false;
+let copy=null,first=false,taken=false;   // taken: the new release is in place, but this page is still the old one
 const waitWhile=busy=>{reasons.push(busy)};
 const canReload=()=>!document.hidden&&!reasons.some(busy=>busy());
-function apply(){if(copy?.waiting&&canReload())copy.waiting.postMessage('take over')}
+function apply(){
+  if(!canReload())return;
+  if(taken){taken=false;location.reload()}
+  else copy?.waiting?.postMessage('take over');
+}
 function look(){
   if(document.hidden)return;
   apply();
@@ -18,7 +22,7 @@ async function start(){
     first=!worker.controller;
     worker.addEventListener('controllerchange',()=>{
       // The first copy ever kept is the page already on the screen.
-      if(first)first=false;else if(canReload())location.reload();
+      if(first)first=false;else{taken=true;apply()}
     });
     copy=await worker.register('sw.js',{updateViaCache:'none'});
     copy.addEventListener('updatefound',()=>{const next=copy.installing;next?.addEventListener('statechange',()=>{if(next.state==='installed')apply()})});

@@ -19,7 +19,12 @@ What every app has in common. The same folder goes into each app, unchanged: wha
 5. Say when the app must not be interrupted: `Update.waitWhile(()=>timer.running)`.
 6. `python kit/stamp.py`, which also makes `sw.js`.
 
+An app that worked offline by itself before it had the kit adds `before` to `kit.json`: how the name of its old copy
+begins, so that the kit takes over from it and clears it away.
+
 ## Versions
 
 `version` in `kit.json` is a plain number that goes up by one with every release: 14, 15, 16. The footer shows it with
 its figures apart, as "Version: 0.1.4". So 100 is 1.0.0, and 241 is 2.4.1.
+An app that writes it differently sets `label` in `kit.json`, such as "V{number}".
+An app with a footer of its own leaves `footer.js` out, and calls `Debug.show(true)` itself.
