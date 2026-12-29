@@ -15,5 +15,7 @@ function change(work){
 const put=letters=>change((text,start,end)=>page.setRangeText(letters,start,end,'end'));
 const erase=code=>change((text,start,end)=>page.setRangeText('',...Edit.erase(code,text,start,end),'end'));
 const move=code=>change((text,start,end)=>{const at=Edit.move(code,text,start,end);if(at!==undefined)page.setSelectionRange(at,at)});
-return {page,isEmpty,focus,caps,setCaps,put,erase,move};
+// A new release never takes away what has been typed.
+Update.waitWhile(()=>page.value);
+return {page,focus,caps,setCaps,put,erase,move};
 })();

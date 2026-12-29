@@ -11,8 +11,8 @@ body{margin:0;position:relative;isolation:isolate;color:var(--ink)}
 #typed{flex:1;min-height:0;width:100%;margin:0;padding:18px 20px 0;border:0;border-radius:inherit;outline:none;resize:none;background:none;color:inherit;font:19px/1.5 "Helvetica Neue",Helvetica,Arial,sans-serif}
 #typed::placeholder{color:#74737a;opacity:1}
 #capsOn{margin-right:6px;font:700 11px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.06em;padding:4px 7px;border-radius:5px;background:#8b8890;color:#fff}
-/* The release, in line with the left edge of the case. */
-#version{position:absolute;left:calc(50% - var(--board)*.4775);bottom:10px;font:11px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.04em}
+/* In line with both edges of the case. */
+#footer{--kit-active:#1f7a70;position:absolute;left:calc(50% - var(--board)*.4775);right:calc(50% - var(--board)*.4775);bottom:10px}
 [hidden]{display:none!important}
 /* The ground. Dark is the same room with less light: everything at 79%, the pictures of the board too
    (scene/build.py), and only the lettering lit. */

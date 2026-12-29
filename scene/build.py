@@ -1,4 +1,4 @@
-# From the scene's pictures (scene/work) to the page's: pictures/, keys.js and icon.png.
+# From the scene's pictures (scene/work) to the page's: pictures/, data/keys.js and icon.png.
 import json,os,sys
 from PIL import Image
 import layout as l
@@ -56,7 +56,7 @@ def icon():   # the esc key, on the page's grey
     im=Image.open(ROOT+'pictures/up.webp').convert('RGB').crop(tuple(round(v) for v in(cx-s*.5,cy-s*.5,cx+s*.5,cy+s*.5)));im.resize((180,180),3).save(ROOT+'icon.png')
 def keys():
     rows=json.dumps(data,separators=(',',':')).replace('=[[','=[\n[').replace('],[','],\n[').replace('[[','[\n[',1)
-    open(ROOT+'keys.js','w').write('// Made by scene/build.py: code, what it types, what it types with shift, and its place in the picture.\nconst KEYBOARD='+rows+';\n')
+    open(ROOT+'data/keys.js','w').write('// Made by scene/build.py: code, what it types, what it types with shift, and its place in the picture.\nconst KEYBOARD='+rows+';\n')
 if __name__=='__main__':
     if '--keys' not in sys.argv:pictures()
     shade();keys();icon();dark()

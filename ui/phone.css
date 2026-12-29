@@ -15,7 +15,7 @@
   #sheet{flex-direction:row;width:calc(var(--case) - 4px);height:var(--sheet);border-radius:12px}
   #typed{align-self:center;height:48px;height:round(down,var(--sheet) - 14px,24px);padding:0 0 0 14px;border-radius:0;font-size:17px;line-height:24px}   /* whole lines only */
   #bar{padding:0 6px}
-  #version{bottom:5px;font-size:10px}
+  #footer{bottom:5px;font-size:10px}
   #board{margin:calc(var(--board)*-.02125) 0 calc(var(--board)*-.01542)}   /* the empty edge of its picture */
   #board canvas{touch-action:none}
 }
@@ -24,4 +24,8 @@
   #stage{transform:translateX(var(--high)) rotate(90deg)}
   body::before,body::after{width:100lvh;height:100lvw;transform:translateX(100lvw) rotate(90deg)}
   body::before{background:linear-gradient(90deg,#d9d9dfff 0px,#d9d9dfee 20px,#d9d9dfbf 40px,#d9d9df80 60px,#d9d9df40 80px,#d9d9df11 100px,#d9d9df00 120px),var(--ground)}   /* out of the strip behind the clock */
+  /* The names in the debug view lie on their side too. */
+  .kitLabel{writing-mode:vertical-rl;left:auto;right:0;transform:translateX(100%);padding:.45em .2em;border-radius:0 3px 3px 0}
+  .kitLabel.inside{transform:none}
+  .kitLabel.outer{top:auto;bottom:0;transform:none}
 }

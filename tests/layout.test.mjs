@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {load,plain} from './load.mjs';
-const Layout=load(['keys.js','layout.js'],'Layout'),keys=plain(load('keys.js','KEYBOARD'));
+const Layout=load(['data/keys.js','app/layout.js'],'Layout'),keys=plain(load('data/keys.js','KEYBOARD'));
 
 test('67 keys, each there once, none over another, all inside the picture',()=>{
   assert.equal(keys.length,67);

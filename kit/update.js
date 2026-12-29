@@ -1,9 +1,11 @@
 'use strict';
-// The offline copy and new releases. sw.js keeps the files. A new release waits, whole, until the page
-// is opened or returned to with nothing on the sheet, and then takes over with one reload.
-(()=>{
+// Automatic updating. A new release waits, whole, until the app is opened or returned to and has nothing
+// going on, and then takes over with one reload. An app says when it is busy: Update.waitWhile(()=>...).
+const Update=(()=>{
+const reasons=[];
 let copy=null,first=false;
-const canReload=()=>Sheet.isEmpty()&&!document.hidden;
+const waitWhile=busy=>{reasons.push(busy)};
+const canReload=()=>!document.hidden&&!reasons.some(busy=>busy());
 function apply(){if(copy?.waiting&&canReload())copy.waiting.postMessage('take over')}
 function look(){
   if(document.hidden)return;
@@ -23,8 +25,10 @@ async function start(){
     apply();
     document.addEventListener('visibilitychange',look);
     addEventListener('pageshow',e=>{if(e.persisted)look()});
-  }catch{}   // the page works without it
+    addEventListener('online',look);
+  }catch{}   // the app works without it
 }
 // Not inside another page, and not where the browser has no place for it.
 if(isSecureContext&&self===top&&'serviceWorker' in navigator)addEventListener('load',start,{once:true});
+return {waitWhile};
 })();

@@ -5,13 +5,17 @@ import {createHash} from 'node:crypto';
 import {readFileSync,readdirSync} from 'node:fs';
 import {read} from './load.mjs';
 const at=file=>new URL('../'+file,import.meta.url),mark=file=>createHash('sha256').update(readFileSync(at(file))).digest('hex').slice(0,8);
-const page=read('index.html'),files=JSON.parse(read('sw.js').match(/const FILES=(\{[^]*?\});/)[1]);
+const page=read('index.html'),app=JSON.parse(read('kit.json')),files=JSON.parse(read('sw.js').match(/,(\{[^]*?\})\);/)[1]);
 
-test('every mark is up to date (if not: python stamp.py)',()=>{
+test('every mark is up to date (if not: python kit/stamp.py)',()=>{
   for(const [file,given] of Object.entries(files))assert.equal(given,mark(file),file);
-  for(const [,file,given] of page.matchAll(/"([\w-]+\.(?:css|js))(?:\?v=(\w+))?"/g))assert.equal(given,mark(file),file);
+  for(const [,file,given] of page.matchAll(/"([\w./-]+\.(?:css|js))(?:\?v=(\w+))?"/g))assert.equal(given,mark(file),file);
+});
+test('the version is the one in kit.json',()=>{
+  assert.match(app.version,/^\d+\.\d+\.\d+$/);
+  assert.ok(page.includes(`id="version">Version: ${app.version}<`));
 });
 test('every file of the page is in the offline copy',()=>{
-  const there=[...readdirSync(at('.')).filter(file=>/\.(css|js|png)$/.test(file)&&file!=='sw.js'),...readdirSync(at('pictures')).map(file=>'pictures/'+file),'index.html'];
-  assert.deepEqual(Object.keys(files).sort(),there.sort());
+  const inside=folder=>readdirSync(at(folder)).filter(file=>/\.(css|js|webp)$/.test(file)).map(file=>folder+'/'+file);
+  assert.deepEqual(Object.keys(files).sort(),['index.html','icon.png',...['app','data','kit','pictures','ui'].flatMap(inside)].sort());
 });

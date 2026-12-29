@@ -31,7 +31,7 @@ if(kept('sound')==='off')noise(false);
 function report(){
   if(document.getElementById('report'))return;
   const script=document.createElement('script');
-  script.id='report';script.src='report.js';
+  script.id='report';script.src='app/report.js';
   document.head.append(script);
 }
 let taps=[];

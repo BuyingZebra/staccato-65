@@ -1,4 +1,4 @@
-# Makes ../takes.js, the sounds of the keys: python make.py "folder with the recordings"
+# Makes ../data/takes.js, the sounds of the keys: python make.py "folder with the recordings"
 # The recordings are the "Single Keys" of Keyboard Soundpack #1 by Unicae Games (CC0, free for any use):
 # https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes
 # Each take is the hit of a real key, made darker, on a dense low body. What follows a hit in a recording is
@@ -53,5 +53,5 @@ for side,under in((0,1.15),(1,.75)):
     out.sort(key=lambda y:np.abs(y).max());takes.append(out[:14])   # the spikiest are left out
 top=max(np.abs(y).max() for s in takes for y in s)
 data=[[base64.b64encode((y/top*32000).astype('<i2').tobytes()).decode() for y in s] for s in takes]
-open(HERE+'/../takes.js','w').write("'use strict';\n// Made by sound/make.py, not by hand. Real keys (CC0) with a low body: going down, coming up.\nconst TAKES={rate:%d,down:%s,up:%s};\n"%(OUT,*(str(d).replace(' ','') for d in data)))
-print('takes.js',os.path.getsize(HERE+'/../takes.js')//1024,'KB')
+open(HERE+'/../data/takes.js','w').write("'use strict';\n// Made by sound/make.py, not by hand. Real keys (CC0) with a low body: going down, coming up.\nconst TAKES={rate:%d,down:%s,up:%s};\n"%(OUT,*(str(d).replace(' ','') for d in data)))
+print('takes.js',os.path.getsize(HERE+'/../data/takes.js')//1024,'KB')

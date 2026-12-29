@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {load,plain} from './load.mjs';
-const Edit=load('edit.js','Edit');
+const Edit=load('app/edit.js','Edit');
 const erase=(...a)=>plain(Edit.erase(...a));
 
 test('backspace and delete take one letter, or what is selected',()=>{
