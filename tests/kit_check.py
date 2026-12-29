@@ -16,6 +16,8 @@ with sync_playwright() as p:
         g=b.new_context(viewport={'width':w,'height':h},device_scale_factor=2 if O else 1,has_touch=bool(t),is_mobile=bool(t),service_workers='block').new_page();g.on('pageerror',lambda e:F.append(str(e)));g.goto(u);g.wait_for_timeout(600)
         assert g.inner_text('#version')==want
         out=g.evaluate("['#version','#debug'].every(s=>{const r=document.querySelector(s).getBoundingClientRect();return r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight})");assert out,name
+        # the button stands free: clear of the case and of the edge of the screen
+        room=g.evaluate("(()=>{const q=s=>document.querySelector(s).getBoundingClientRect(),d=q('#debug'),b=q('#board'),up=b.height>b.width,k=Math.max(b.width,b.height)/2400;return up?[b.left+37*k-d.right,d.left]:[d.top-(b.bottom-37*k),innerHeight-d.bottom]})()");assert min(room)>=5,(name,room);assert not t or abs(room[0]-room[1])<2,('not in the middle',name,room)
         press=(lambda:g.tap('#debug')) if t else (lambda:g.click('#debug'))
         O and g.screenshot(path=f'{O}/kit-{name}-off.png');press();g.wait_for_timeout(200);d=g.evaluate(LOOK);O and g.screenshot(path=f'{O}/kit-{name}.png');assert g.evaluate("getComputedStyle(debug).color===getComputedStyle(version).color"),'the button has a colour of its own';assert d['fit'] and d['seen'] and d['clear'],(name,d)
         if not t:

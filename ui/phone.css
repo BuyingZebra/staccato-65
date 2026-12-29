@@ -3,19 +3,20 @@
 @media (pointer:coarse) and (max-width:600px),(pointer:coarse) and (max-height:500px){
   html,body{height:100%;overflow:hidden;overscroll-behavior:none}
   /* The ground runs under the camera and the rounded corners; the case stays just clear of them, as wide as that
-     allows and as large upright as on its side. The sheet takes the height that is left, with one margin
-     above it, below it and under the case. */
+     allows and as large upright as on its side. Under each other: the sheet with two
+     lines, the case and the footer, with the same gap above, between and below them. */
   body{--wide:100vw;--high:100vh;--wide:100dvw;--high:100dvh;--ends:max(10px,env(safe-area-inset-left,0px) - 5px,env(safe-area-inset-right,0px) - 5px)}
   body::before,body::after{position:fixed;inset:0 auto auto 0;width:100lvw;height:100lvh}
   #stage,body::before,body::after{transform-origin:0 0;transform:translateX(0) rotate(0);will-change:transform}
-  #stage{position:fixed;left:0;top:0;width:var(--wide);height:var(--high);min-height:0;padding:0;
-    --gap:clamp(10px,var(--high)*.045,18px);--case:min(var(--wide) - 2*var(--ends),(var(--high) - 64px - 3*var(--gap))*2.996);
-    --board:calc(var(--case)/.955);--sheet:clamp(64px,var(--high) - var(--case)*.3338 - 3*var(--gap),112px)}
-  #instrument{width:100%;height:100%;gap:0;justify-content:space-evenly}
+  #stage{position:fixed;left:0;top:0;width:var(--wide);height:var(--high);min-height:0;padding:0;justify-content:flex-start;
+    --sheet:64px;--foot:16px;--least:clamp(6px,var(--high)*.03,18px);
+    --case:min(var(--wide) - 2*var(--ends),(var(--high) - var(--sheet) - var(--foot) - 4*var(--least))*2.996);
+    --board:calc(var(--case)/.955);--gap:calc((var(--high) - var(--case)*.3338 - var(--sheet) - var(--foot))/4)}
+  #instrument{width:100%;height:calc(100% - var(--foot) - var(--gap));gap:0;justify-content:space-evenly}
   #sheet{flex-direction:row;width:calc(var(--case) - 4px);height:var(--sheet);border-radius:12px}
-  #typed{align-self:center;height:48px;height:round(down,var(--sheet) - 14px,24px);padding:0 0 0 14px;border-radius:0;font-size:17px;line-height:24px}   /* whole lines only */
+  #typed{align-self:center;height:48px;padding:0 0 0 14px;border-radius:0;font-size:17px;line-height:24px}
   #bar{padding:0 6px}
-  #footer{bottom:5px;font-size:10px}
+  #footer{bottom:var(--gap);height:var(--foot);font-size:10px}
   #board{margin:calc(var(--board)*-.02125) 0 calc(var(--board)*-.01542)}   /* the empty edge of its picture */
   #board canvas{touch-action:none}
 }
