@@ -40,21 +40,30 @@ with sync_playwright() as p:
     # ---- a thumb on the board, the phone upright and on its side
     for name,w,h in(('upright',393,793),('on its side',852,393)):
         g=page(w,h,True);K={c[0]:c for c in g.evaluate('KEYBOARD')}
-        def tap(*codes):
-            for code in codes:
-                q=g.locator('#board canvas').bounding_box();c=K[code];x=(c[3]+c[5]/2)/2400;y=(c[4]+c[6]/2)/853
-                if q['height']>q['width']:g.touchscreen.tap(q['x']+q['width']*(1-y),q['y']+q['height']*x)
-                else:g.touchscreen.tap(q['x']+q['width']*x,q['y']+q['height']*y)
-                g.wait_for_timeout(50)
+        s=g.context.new_cdp_session(g)
+        def at(code,n):
+            q=g.locator('#board canvas').bounding_box();c=K[code];x=(c[3]+c[5]/2)/2400;y=(c[4]+c[6]/2)/853
+            return {'id':n,'x':q['x']+q['width']*(1-y if q['height']>q['width'] else x),'y':q['y']+q['height']*(x if q['height']>q['width'] else y)}
+        def touch(kind,*some):s.send('Input.dispatchTouchEvent',{'type':kind,'touchPoints':list(some)});g.wait_for_timeout(35)
+        down=lambda:g.evaluate("KEYBOARD.map(k=>k[0]).filter(c=>Board.key(c).holds.size).join()")
+        def tap(*groups):   # 'ShiftLeft+ControlLeft+KeyZ': the first ones held, the last one pressed
+            for group in groups:
+                held=[]
+                for n,code in enumerate(group.split('+')):held.append(at(code,n));touch('touchStart',*held)
+                assert set(down().split(','))==set(group.split('+')),(group,down())
+                while held:touch('touchEnd',held.pop())
+                eq(down(),'','nothing stays down by itself')
         def do(start,codes,want,picked=''):
             put(g,start);tap(*codes.split());g.wait_for_timeout(120);eq(val(g),want,(name,start,codes));eq(sel(g),picked,(name,start,codes,'selected'))
-            assert g.evaluate("['ShiftLeft','ControlLeft','Fn'].every(c=>!Board.key(c).holds.size)") or picked,'left down'
-        do('one two','ControlLeft KeyA','one two','one two');do('one two','ControlLeft KeyA KeyX','x');do('one two','ControlLeft KeyA ControlLeft KeyC ArrowRight ControlLeft KeyV','one twoone two')
-        do('one two','ControlLeft KeyA ControlLeft KeyX','');do('one two','ControlLeft KeyV','one twoone two');do('one two','ControlLeft Backspace','one ')
-        do('one','Fn ArrowLeft Fn Insert KeyA KeyB','abe');do('one','Insert ArrowLeft KeyA Insert KeyB','onab');do('ab','KeyC ControlLeft KeyZ','ab');do('ab','KeyC ControlLeft KeyZ ControlLeft KeyY','abc')
-        do('ab','ShiftLeft ShiftLeft KeyC','abc');do('ab','ShiftLeft KeyC KeyD','abCd');do('ab','ShiftLeft ArrowLeft ArrowLeft Backspace','');do('ab','Fn Escape','ab`')
-        put(g,'one two');tap('ShiftLeft','ArrowLeft','ArrowLeft');eq(sel(g),'wo','shift stays for the arrows');tap('ShiftLeft')
-        put(g,'Select all of this\nwith ctrl and A');g.wait_for_timeout(100);tap('ControlLeft','KeyA');O and g.screenshot(path=O+f'/sheet-{name.replace(" ","-")}.png')
+        do('one two','ControlLeft+KeyA','one two','one two');do('one two','ControlLeft+KeyA KeyX','x');do('one two','ControlLeft+KeyA ControlLeft+KeyC ArrowRight ControlLeft+KeyV','one twoone two')
+        do('one two','ControlLeft+KeyA ControlLeft+KeyX','');do('one two','ControlLeft+KeyV','one twoone two');do('one two','ControlLeft+Backspace','one ')
+        do('one','Fn+ArrowLeft Insert KeyA KeyB','abe');do('one','Insert ArrowLeft KeyA Insert KeyB','onab');do('ab','KeyC ControlLeft+KeyZ','ab');do('ab','KeyC ControlLeft+KeyZ ControlLeft+KeyY','abc')
+        do('ab','ShiftLeft KeyC','abc');do('ab','ShiftLeft+KeyC KeyD','abCd');do('ab','ShiftLeft+ArrowLeft ShiftLeft+ArrowLeft Backspace','');do('ab','Fn+Escape','ab`');do('ab','KeyC ControlLeft+KeyZ ShiftLeft+ControlLeft+KeyZ','abc')
+        put(g,'one two');A,B=at('ShiftLeft',0),at('ArrowLeft',1);touch('touchStart',A)
+        for _ in range(3):touch('touchStart',A,B);touch('touchEnd',B);eq(down(),'ShiftLeft','held on')
+        touch('touchEnd');eq(sel(g),'two','shift held for three arrows');eq(down(),'','let go')
+        A=at('ControlLeft',0);touch('touchStart',A);g.wait_for_timeout(700);eq(down(),'ControlLeft','held for long');touch('touchEnd');eq(down(),'','let go')
+        put(g,'Select all of this\nwith ctrl and A');g.wait_for_timeout(100);tap('ControlLeft+KeyA');O and g.screenshot(path=O+f'/sheet-{name.replace(" ","-")}.png')
         # nothing here that a phone would take for a place to write
         assert g.evaluate("!document.querySelector('input,textarea,[contenteditable]')&&getComputedStyle(typed).webkitUserSelect==='none'")
         put(g,'one two three');n=g.evaluate("(()=>{const n=document.querySelector('.text div').firstChild,r=document.createRange();r.setStart(n,4);r.setEnd(n,5);const b=r.getBoundingClientRect();return innerHeight>innerWidth?[b.left+b.width/2,b.top+1]:[b.left+1,b.top+b.height/2]})()")

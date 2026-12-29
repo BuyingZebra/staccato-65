@@ -35,7 +35,6 @@ const byName={
   Insert:({ctrl,shift})=>ctrl?copy():shift?paste():toggleOver(),
   Escape:()=>Sheet.deselect()
 };
-const isMove=name=>/^(Arrow|Home|End|Page)/.test(name);
 // A browser lets a page at the clipboard only as the finger comes up.
 const isClipboard=({name,letter,ctrl,shift})=>ctrl&&/^[cxv]$/i.test(letter??'')||name==='Insert'&&(ctrl||shift)||name==='Delete'&&shift;
 function run(key){
@@ -44,5 +43,5 @@ function run(key){
   work(key);
   return true;
 }
-return {run,insert,isMove,isClipboard};
+return {run,insert,isClipboard};
 })();

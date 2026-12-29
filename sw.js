@@ -1,8 +1,8 @@
 importScripts('kit/offline.js');
 // Written by kit/stamp.py, not by hand.
 Offline.start("staccato-65",{
- "app/board.js": "d7a54bb4",
- "app/commands.js": "0ac54f44",
+ "app/board.js": "7cc36089",
+ "app/commands.js": "a50c0070",
  "app/edit.js": "1cd9369d",
  "app/input.js": "6187e82a",
  "app/layout.js": "44d998dd",
@@ -10,11 +10,11 @@ Offline.start("staccato-65",{
  "app/settings.js": "0000c8a5",
  "app/sheet.js": "a28adc6e",
  "app/sound.js": "94cdd0e6",
- "app/touch.js": "fc1e31a3",
+ "app/touch.js": "49a720cf",
  "data/keys.js": "2220a29e",
  "data/takes.js": "728f56f6",
  "icon.png": "968afcb9",
- "index.html": "60b27383",
+ "index.html": "22126220",
  "kit/debug.js": "41d22b59",
  "kit/footer.js": "b46b5a23",
  "kit/kit.css": "c9bb1dbe",

@@ -31,7 +31,7 @@ with sync_playwright() as p:
     def click(code,ms=0):g.mouse.move(*at(code));g.mouse.down();g.wait_for_timeout(ms);g.mouse.up()
     for k in('ShiftLeft','KeyH','KeyE','KeyY','ShiftRight','Digit1','Enter','KeyO','KeyK','ArrowLeft','KeyX','ArrowUp','CapsLock','KeyB','CapsLock','KeyB','ArrowDown','Backspace'):click(k)
     print('by mouse',repr(val()),'focus',g.evaluate("document.activeElement.id"));click('KeyZ',700);print('held',repr(val()))
-    click('ShiftLeft');g.wait_for_timeout(300);print('shift waits:',down());click('KeyQ');g.wait_for_timeout(300);print('then:',repr(down()))
+    click('ShiftLeft');g.wait_for_timeout(300);print('shift, let go:',repr(down()));click('KeyQ');g.wait_for_timeout(300);print('then:',repr(down()))
     # held for a second, every key stays down: the real one, then with the mouse on the picture
     short=[]
     for i in range(0,len(codes),6):
@@ -71,5 +71,5 @@ with sync_playwright() as p:
     touch=lambda kind,*a:(s.send('Input.dispatchTouchEvent',{'type':kind,'touchPoints':list(a)}),g.wait_for_timeout(120))
     S,A,B=spot('ShiftLeft',1),spot('KeyA',2),spot('KeyB',2)
     touch('touchStart',S);touch('touchStart',S,A);both=g.evaluate(DOWN);touch('touchEnd');touch('touchStart',B);touch('touchEnd');touch('touchStart',S);touch('touchEnd');touch('touchStart',B);touch('touchEnd');touch('touchStart',B);touch('touchEnd');g.wait_for_timeout(250)
-    print('shift held with a letter, a letter, shift tapped, two letters (AbBb):',both,repr(g.evaluate('Sheet.value()')),'left down',repr(g.evaluate(DOWN)))
+    print('shift held with a letter, a letter, shift tapped, two letters (Abbb):',both,repr(g.evaluate('Sheet.value()')),'left down',repr(g.evaluate(DOWN)))
     print(F);b.close()

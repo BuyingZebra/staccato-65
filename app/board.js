@@ -81,7 +81,7 @@ function go(key,to){
 
 // ---- Held and let go
 const sound=(key,up)=>Sound.play(key.code==='Space'?'space':key.w>surface.width/12?'wide':'letter',(key.x+key.w/2)/surface.width*2-1,Math.min(4,key.y/surface.height*5|0),up);
-// A key stays down while anything holds it: the real key, a finger, or shift waiting for a letter.
+// A key stays down while anything holds it: the real key, or a finger.
 function hold(key,by){
   if(!key)return;
   clearTimeout(key.lifting);

@@ -10,6 +10,7 @@ A keyboard that types along. Plain HTML, CSS and JavaScript, no build step, no l
 - Every side project of the owner has, without exception: the version in the footer as "Version: 0.1.4" (that is release 14), the debug
   button beside it, an offline copy, and automatic updating. All four come from `kit/`, which is the same in every
   app: change it here only in a way that suits all of them.
+- It has to feel like a real keyboard: a key is down while it is held, and never by itself.
 - Nothing that is typed may leave the page or be stored.
 - Keep the `staccato65.*` settings working for people who already have them.
 

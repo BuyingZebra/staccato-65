@@ -40,7 +40,7 @@ Every part has its own file.
 
 ## The keys
 
-On the board, a tap on shift, ctrl or fn keeps it down for the next key. Moving the caret does not use it up.
+As on a real keyboard: hold shift, ctrl or fn, and press the other key. No key stays down by itself.
 
 - ctrl with A, C, X, V, Z, Y: select all, copy, cut, paste, undo, redo. Ctrl with shift and Z also redoes.
 - ctrl with an arrow, backspace or del: by the word. Shift with a key that moves the caret: select.
