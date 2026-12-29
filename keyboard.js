@@ -6,7 +6,7 @@ const board=document.getElementById('board'),page=document.getElementById('typed
 const canvas=board.querySelector('canvas'),ink=canvas.getContext('2d');
 const depths=[0,.4,.8,1],downMs=40,upMs=110,still=matchMedia('(prefers-reduced-motion: reduce)');
 // Light and dark have a set of pictures each; the dark one is fetched when first wanted.
-const sets={},load=set=>sets[set]??=[1,2,3].map(n=>{const image=new Image();image.src=`pictures/${set}down-${n}.webp`;image.decode().catch(()=>{});return image});
+const sets={},load=set=>sets[set]??=[1,2,3].map(n=>{const image=new Image();image.src=`pictures/${set}down-${n}.webp?v=${board.dataset.mark}`;image.decode().catch(()=>{});return image});
 let sheets=load('');
 // code, what it types, what it types with shift, and its place in the picture
 const keys=new Map(KEYBOARD.map(([code,plain,shifted,x,y,w,h])=>[code,{code,plain,shifted,x,y,w,h,at:0,from:0,to:0,began:0,since:0,holds:new Set()}]));
@@ -170,7 +170,7 @@ const keep=(name,value)=>{try{localStorage.setItem('staccato65.'+name,value)}cat
 const dark=document.getElementById('dark'),night=board.querySelector('.night');
 async function light(on){
   dark.setAttribute('aria-pressed',on);
-  if(on&&!night.src)night.src='pictures/dark-up.webp';
+  if(on&&!night.src)night.src=`pictures/dark-up.webp?v=${board.dataset.mark}`;
   const next=load(on?'dark-':'');
   await Promise.allSettled([on&&night.decode(),...next.map(image=>image.decode())]);
   if(dark.getAttribute('aria-pressed')!==String(on))return;

@@ -1,5 +1,5 @@
 # The keyboard in 3D, for Blender 5 as a Python module. Run by hand, see README.md:
-#   python scene.py look|all|letters width samples      python scene.py crop width samples x0,x1,y0,y1 file.png
+#   python scene.py look|all|letters|ao width samples      python scene.py crop width samples x0,x1,y0,y1 file.png
 import bpy,math,sys,os,numpy as np
 from PIL import Image,ImageDraw,ImageFont
 state,W,SPP=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]);KEYS={};SSS=float(os.environ.get('SSS','.7'));SC=float(os.environ.get('SC','.25'))
@@ -132,6 +132,10 @@ w=bpy.data.worlds.new('w');sc.world=w;w.use_nodes=True;w.node_tree.nodes['Backgr
 D=400;c=bpy.data.cameras.new('c');co=bpy.data.objects.new('c',c);sc.collection.objects.link(co);sc.camera=co;co.location=(0,0,D);c.sensor_width=36;c.sensor_fit='HORIZONTAL';c.lens=36*(D-.6)/FW;c.clip_end=900
 sc.render.engine='CYCLES';cy_=sc.cycles;cy_.samples=SPP;cy_.use_denoising=True;cy_.denoiser='OPENIMAGEDENOISE';cy_.max_bounces=6
 sc.render.resolution_x=W;sc.render.resolution_y=round(W*layout.H/layout.W);sc.view_settings.view_transform='Standard';sc.render.image_settings.file_format='PNG';sc.render.image_settings.color_mode='RGBA';sc.render.use_persistent_data=True
+if state.startswith('ao'):   # how open each spot is to its surroundings, white to black, and nothing else
+    REACH=float(os.environ.get('REACH','2.6'));m=bpy.data.materials.new('ao');m.use_nodes=True;N,L=m.node_tree.nodes,m.node_tree.links
+    a=N.new('ShaderNodeAmbientOcclusion');a.samples=16;a.inputs['Distance'].default_value=REACH;e=N.new('ShaderNodeEmission');L.new(a.outputs['AO'],e.inputs['Color']);L.new(e.outputs[0],N['Material Output'].inputs['Surface'])
+    sc.view_layers[0].material_override=m;cy_.max_bounces=0;sc.view_settings.view_transform='Raw'
 def shoot(file,crop=None):
     sc.render.filepath=OUT+file;sc.render.use_border=sc.render.use_crop_to_border=bool(crop)
     if crop:sc.render.border_min_x,sc.render.border_max_x,sc.render.border_min_y,sc.render.border_max_y=crop
@@ -143,11 +147,14 @@ elif state=='letters':   # they light nothing around them, so all keys can go do
             for o in KEYS[k['code']]['parts']:o.location.z=-d
         shoot(f'letters-{n}.png')
 elif state=='crop':shoot(sys.argv[5],tuple(map(float,sys.argv[4].split(','))))
+elif state=='ao-look':shoot('ao-look.png')
 else:
-    cy_.samples=64;shoot('up.png');cy_.samples=SPP   # its outline shows, so it gets more
+    pre='ao-' if state=='ao' else ''
+    if not pre:cy_.samples=64
+    shoot(pre+'up.png');cy_.samples=SPP   # its outline shows, so it gets more
     for g in range(layout.GROUPS):
         for n,d in enumerate((.6,1.2,1.5),1):
             for k in layout.KEYS:
                 for o in KEYS[k['code']]['parts']:o.location.z=-d if k['g']==g else 0
-            shoot(f'g{g}-{n}.png')
+            shoot(pre+f'g{g}-{n}.png')
     print('ALL',flush=True)

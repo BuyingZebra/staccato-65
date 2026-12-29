@@ -21,15 +21,25 @@ for k in l.KEYS:
     if c=='Backslash':a,b='\\','|'
     p,q=(a.lower(),a) if c.startswith('Key') else (a,b) if len(a)==1 else {'Space':(' ',' '),'Enter':('\n','\n'),'Tab':('\t','\t')}.get(c,(None,None))
     data.append([c,p,q]+rect(k))
-def pictures():
-    up=Image.open(WORK+'up.png').convert('RGBA');up.save(ROOT+'pictures/up.webp',quality=90,method=6);base=up.convert('RGB')
-    for n in(1,2,3):
-        sheet=base.copy()
-        for g in range(l.GROUPS):
-            im=Image.open(WORK+f'g{g}-{n}.png').convert('RGB')
-            for k in l.KEYS:
-                if k['g']==g:x,y,w,h=rect(k);sheet.paste(im.crop((x,y,x+w,y+h)),(x,y))
-        sheet.save(ROOT+f'pictures/down-{n}.webp',quality=88,method=6)
+def sheet(up,name):   # one picture with every key down, put together from the pictures of the groups
+    out=up.convert('RGB')
+    for g in range(l.GROUPS):
+        im=Image.open(WORK+name.format(g)).convert('RGB')
+        for k in l.KEYS:
+            if k['g']==g:x,y,w,h=rect(k);out.paste(im.crop((x,y,x+w,y+h)),(x,y))
+    return out
+def pictures():   # as rendered, before the ambient occlusion
+    up=Image.open(WORK+'up.png').convert('RGBA');up.save(WORK+'plain-up.png')
+    for n in(1,2,3):sheet(up,f'g{{}}-{n}.png').save(WORK+f'plain-down-{n}.png')
+def shade(strength=.45):   # the ambient occlusion, multiplied in; its strength can be changed without rendering
+    import numpy as np
+    rest=Image.open(WORK+'ao-up.png').convert('RGBA');clear=np.asarray(rest.getchannel('A'))==0
+    for n,name in enumerate(('up','down-1','down-2','down-3')):
+        ao=np.asarray((sheet(rest,f'ao-g{{}}-{n}.png') if n else rest).convert('L')).astype(float)/255;ao[clear]=1
+        im=Image.open(WORK+f'plain-{name}.png');a=np.asarray(im.convert('RGB')).astype(float)*(1-strength*(1-ao))[...,None]
+        o=Image.fromarray(np.clip(a+.5,0,255).astype('uint8'))
+        if n==0:o.putalpha(im.getchannel('A'))
+        o.save(ROOT+f'pictures/{name}.webp',quality=91,method=6)
 def dark(level=.79):   # the light pictures, evenly turned down, with the lettering lit and a little bloom
     import numpy as np
     from PIL import ImageFilter
@@ -49,4 +59,4 @@ def keys():
     open(ROOT+'keys.js','w').write('// Made by scene/build.py: code, what it types, what it types with shift, and its place in the picture.\nconst KEYBOARD='+rows+';\n')
 if __name__=='__main__':
     if '--keys' not in sys.argv:pictures()
-    keys();icon();dark()
+    shade();keys();icon();dark()
