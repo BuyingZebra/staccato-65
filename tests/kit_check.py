@@ -21,7 +21,7 @@ with sync_playwright() as p:
         press=(lambda:g.tap('#debug')) if t else (lambda:g.click('#debug'))
         O and g.screenshot(path=f'{O}/kit-{name}-off.png');press();g.wait_for_timeout(200);d=g.evaluate(LOOK);O and g.screenshot(path=f'{O}/kit-{name}.png');assert g.evaluate("getComputedStyle(debug).color===getComputedStyle(version).color"),'the button has a colour of its own';assert d['fit'] and d['seen'] and d['clear'],(name,d)
         if not t:
-            assert g.evaluate('document.activeElement.id')=='typed';g.keyboard.type('hi');assert g.input_value('#typed')=='hi'
+            assert g.evaluate('document.activeElement.id')=='typed';g.keyboard.type('hi');assert g.evaluate('Sheet.value()')=='hi'
             g.set_viewport_size({'width':1100,'height':700});g.wait_for_timeout(300);assert g.evaluate(LOOK)['fit'],'does not follow'
         press();g.wait_for_timeout(100);assert g.locator('.kitBox').count()==0
         g.evaluate("()=>{window.n=0;const r=requestAnimationFrame;window.requestAnimationFrame=f=>{n++;return r(f)}}");g.wait_for_timeout(300);assert g.evaluate('n')==0,'still at work when off'

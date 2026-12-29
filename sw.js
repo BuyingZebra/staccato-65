@@ -2,18 +2,19 @@ importScripts('kit/offline.js');
 // Written by kit/stamp.py, not by hand.
 Offline.start("staccato-65",{
  "app/board.js": "d7a54bb4",
- "app/edit.js": "61a4caff",
- "app/input.js": "66d2c200",
- "app/layout.js": "3d8837c5",
+ "app/commands.js": "0ac54f44",
+ "app/edit.js": "1cd9369d",
+ "app/input.js": "6187e82a",
+ "app/layout.js": "44d998dd",
  "app/report.js": "7711d323",
  "app/settings.js": "0000c8a5",
- "app/sheet.js": "9d1753c8",
+ "app/sheet.js": "a28adc6e",
  "app/sound.js": "94cdd0e6",
- "app/touch.js": "9cbae813",
+ "app/touch.js": "fc1e31a3",
  "data/keys.js": "2220a29e",
  "data/takes.js": "728f56f6",
  "icon.png": "968afcb9",
- "index.html": "d672d454",
+ "index.html": "60b27383",
  "kit/debug.js": "41d22b59",
  "kit/footer.js": "b46b5a23",
  "kit/kit.css": "c9bb1dbe",
@@ -28,5 +29,5 @@ Offline.start("staccato-65",{
  "pictures/down-3.webp": "3ffd9e4b",
  "pictures/up.webp": "8b2e6505",
  "ui/phone.css": "e7f9b273",
- "ui/style.css": "4168f1ab"
+ "ui/style.css": "5300a54c"
 });

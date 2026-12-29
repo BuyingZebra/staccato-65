@@ -11,19 +11,14 @@ test('67 keys, each there once, none over another, all inside the picture',()=>{
     for(const [b,,,X,Y,W,H] of keys.slice(i+1))assert.ok(Math.min(x+w,X+W)-Math.max(x,X)<=2||Math.min(y+h,Y+H)-Math.max(y,Y)<=2,a+' over '+b);
   });
 });
-test('every letter and sign can be typed',()=>{
-  for(let n=32;n<127;n++)assert.ok(Layout.forLetter(String.fromCharCode(n)).length,String.fromCharCode(n));
-});
-test('capitals and signs take shift, curly quotes are the straight ones',()=>{
-  assert.deepEqual(plain(Layout.forLetter('a')),['KeyA']);
-  assert.deepEqual(plain(Layout.forLetter('A')),['ShiftLeft','KeyA']);
-  assert.deepEqual(plain(Layout.forLetter('’')),['Quote']);
-  assert.deepEqual(plain(Layout.forLetter('“')),['ShiftLeft','Quote']);
-  assert.deepEqual(plain(Layout.forLetter('é')),[]);
+test('every letter and sign is on a key',()=>{
+  const there=new Set(keys.flatMap(([,plain,shifted])=>[plain,shifted]));
+  for(let n=33;n<127;n++)if(!'`~'.includes(String.fromCharCode(n)))assert.ok(there.has(String.fromCharCode(n)),String.fromCharCode(n));
 });
 test('keys that are not on the board are fn with another, or nothing',()=>{
   assert.deepEqual(plain(Layout.forKey('F5')),['Fn','Digit5']);
   assert.deepEqual(plain(Layout.forKey('Backquote')),['Fn','Escape']);
+  assert.deepEqual(plain(Layout.forKey('End')),['Fn','ArrowRight']);
   assert.deepEqual(plain(Layout.forKey('KeyA')),['KeyA']);
   assert.deepEqual(plain(Layout.forKey('NumpadAdd')),[]);
 });

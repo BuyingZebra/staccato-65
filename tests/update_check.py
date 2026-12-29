@@ -36,9 +36,9 @@ with sync_playwright() as p:
     def page():g=c.new_page();g.on('pageerror',lambda e:F.append(str(e)));g.goto(u);return g
     g=page();assert wait(g,lambda g:g.evaluate('!!navigator.serviceWorker.controller'));assert g.evaluate('+sessionStorage.opened')==1,'reloaded for the first copy'
     c.set_offline(True);v_=N['root'];N['root']='/nowhere';g.reload();g.wait_for_timeout(600);g.keyboard.type('hello')
-    assert now(g)=='Version: 9.0.1' and g.input_value('#typed')=='hello';g.click('#dark');assert wait(g,lambda g:g.evaluate("document.documentElement.classList.contains('dark')"));print('opens, types and turns dark offline: pass');g.click('#dark')
-    c.set_offline(False);N['root']=f'{T}/902';back(g);g.wait_for_timeout(2500);assert now(g)=='Version: 9.0.1' and g.input_value('#typed')=='hello';print('typed text is never lost to a release: pass')
-    g.fill('#typed','');back(g);assert wait(g,lambda g:now(g)=='Version: 9.0.2');g.wait_for_timeout(1500);assert g.evaluate('+sessionStorage.opened')==3;print('then takes it by itself, with one reload: pass')
+    assert now(g)=='Version: 9.0.1' and g.evaluate('Sheet.value()')=='hello';g.click('#dark');assert wait(g,lambda g:g.evaluate("document.documentElement.classList.contains('dark')"));print('opens, types and turns dark offline: pass');g.click('#dark')
+    c.set_offline(False);N['root']=f'{T}/902';back(g);g.wait_for_timeout(2500);assert now(g)=='Version: 9.0.1' and g.evaluate('Sheet.value()')=='hello';print('typed text is never lost to a release: pass')
+    g.evaluate('Sheet.selectAll(),Sheet.erase(true)');back(g);assert wait(g,lambda g:now(g)=='Version: 9.0.2');g.wait_for_timeout(1500);assert g.evaluate('+sessionStorage.opened')==3;print('then takes it by itself, with one reload: pass')
     N.update(root=f'{T}/903',bad='down-2');back(g);g.wait_for_timeout(2500);assert now(g)=='Version: 9.0.2';g.reload();assert now(g)=='Version: 9.0.2';print('half a release is not taken: pass')
     N['bad']=None;back(g);assert wait(g,lambda g:now(g)=='Version: 9.0.3')
     k=g.evaluate('caches.keys()');assert len(k)==2 and 'other-app 1' in k,k;print('takes it once whole, clears its own old copies and nobody else\'s: pass')

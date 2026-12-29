@@ -22,7 +22,7 @@ with sync_playwright() as p:
     g.wait_for_timeout(1200);assert g.evaluate("document.documentElement.className")=='' and press(g,'KeyA')=='KeyA';print('stays light until dark is there, quick changes end right: pass')
     g=page();q=g.locator('#board canvas').bounding_box();K=g.evaluate('KEYBOARD')
     def at(code):k=next(k for k in K if k[0]==code);f=q['width']/2400;return q['x']+(k[3]+k[5]/2)*f,q['y']+(k[4]+k[6]/2)*f
-    g.mouse.move(*at('KeyG'));g.mouse.down();g.wait_for_timeout(700);g.evaluate("dispatchEvent(new Event('blur'))");n=len(g.input_value('#typed'));g.wait_for_timeout(500)
-    assert n>1 and len(g.input_value('#typed'))==n and g.evaluate(DOWN)=='';g.mouse.up();print('a held key stops when the window is left: pass')
-    g.fill('#typed','hi\U0001F600');g.mouse.click(*at('Backspace'));assert g.input_value('#typed')=='hi';print('backspace takes a whole emoji: pass')
+    g.mouse.move(*at('KeyG'));g.mouse.down();g.wait_for_timeout(700);g.evaluate("dispatchEvent(new Event('blur'))");n=len(g.evaluate('Sheet.value()'));g.wait_for_timeout(500)
+    assert n>1 and len(g.evaluate('Sheet.value()'))==n and g.evaluate(DOWN)=='';g.mouse.up();print('a held key stops when the window is left: pass')
+    g.evaluate("Sheet.selectAll();Sheet.write('hi\U0001F600')");g.mouse.click(*at('Backspace'));assert g.evaluate('Sheet.value()')=='hi';print('backspace takes a whole emoji: pass')
     assert not F,F;b.close()

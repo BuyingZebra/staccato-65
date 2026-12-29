@@ -8,9 +8,10 @@ sv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Q,directory
 
 # which keys are not at rest: any ink inside their place on the canvas
 DOWN="""()=>{const c=document.querySelector('#board canvas').getContext('2d');return KEYBOARD.filter(k=>c.getImageData(k[3]+(k[5]>>1),k[4]+(k[6]>>1),1,1).data[3]>200).map(k=>k[0]).join()}"""
+clear=lambda g:g.evaluate("Sheet.setOver(false),Sheet.selectAll(),Sheet.erase(true)")
 with sync_playwright() as p:
     b=p.chromium.launch();g=b.new_context(viewport={'width':1366,'height':850},device_scale_factor=1.5).new_page();F=[];g.on('pageerror',lambda e:F.append(str(e)));g.on('response',lambda r:r.status>=400 and F.append(r.url));g.goto(u);g.wait_for_timeout(900)
-    print('ready to type',g.evaluate('document.activeElement.id'),'| scroll',g.evaluate('[document.documentElement.scrollHeight,innerHeight,document.documentElement.scrollWidth]'),'| key pitch px',g.evaluate("(KEYBOARD.find(k=>k[0]=='KeyS')[3]-KEYBOARD.find(k=>k[0]=='KeyA')[3])*document.querySelector('#board').clientWidth/2400"));down=lambda:g.evaluate(DOWN);val=lambda:g.evaluate("typed.value");codes=g.evaluate("KEYBOARD")
+    print('ready to type',g.evaluate('document.activeElement.id'),'| scroll',g.evaluate('[document.documentElement.scrollHeight,innerHeight,document.documentElement.scrollWidth]'),'| key pitch px',g.evaluate("(KEYBOARD.find(k=>k[0]=='KeyS')[3]-KEYBOARD.find(k=>k[0]=='KeyA')[3])*document.querySelector('#board').clientWidth/2400"));down=lambda:g.evaluate(DOWN);val=lambda:g.evaluate("Sheet.value()");codes=g.evaluate("KEYBOARD")
     g.click('#typed');bad=[]
     for c in codes:
         if c[0] in('Fn',):continue
@@ -19,11 +20,11 @@ with sync_playwright() as p:
         if c[0]=='Tab':g.focus('#typed')
     for c in('Backquote','F5'):g.keyboard.down(c);g.wait_for_timeout(120);print(c,'->',down());g.keyboard.up(c);g.wait_for_timeout(250)
     g.wait_for_timeout(400);print('every key follows, except',bad,'| left down:',repr(down()))
-    g.fill('#typed','');g.click('#typed');g.keyboard.type('Hi there, it works! 100% (ok)',delay=30);g.wait_for_timeout(350);print(repr(val()),'left down:',repr(down()))
+    clear(g);g.click('#typed');g.keyboard.type('Hi there, it works! 100% (ok)',delay=30);g.wait_for_timeout(350);print(repr(val()),'left down:',repr(down()))
     g.keyboard.down('ShiftLeft');g.keyboard.down('KeyA');g.keyboard.down('KeyL');g.wait_for_timeout(150);print('three at once:',down())
     g.evaluate("dispatchEvent(new Event('blur'))");g.wait_for_timeout(300);print('after leaving the window:',repr(down()));[g.keyboard.up(k) for k in('ShiftLeft','KeyA','KeyL')]
     # mouse on the picture
-    g.fill('#typed','')
+    clear(g)
     def at(code):
         c=next(c for c in codes if c[0]==code);q=g.locator('#board canvas').bounding_box();s=q['width']/2400;return q['x']+(c[3]+c[5]/2)*s,q['y']+(c[4]+c[6]/2)*s
     g.locator('#board').scroll_into_view_if_needed()
@@ -52,11 +53,9 @@ with sync_playwright() as p:
     g.click('#dark');g.wait_for_timeout(1500);print('dark',look());g.keyboard.down('KeyG');g.keyboard.down('Enter');g.wait_for_timeout(200);O and g.screenshot(path=O+'/dark.png');g.keyboard.up('KeyG');g.keyboard.up('Enter')
     g.click('#loud');g.reload();g.wait_for_timeout(1500);print('after a reload',look(),"sound on:",g.get_attribute("#loud","aria-pressed"))
     g.click('#dark');g.wait_for_timeout(900);print('light again',look());print('faults',F)
-    # phone: letters without keys, as phone keyboards send them
+    # phone
     g=b.new_context(viewport={'width':393,'height':759},device_scale_factor=3,has_touch=True,is_mobile=True).new_page();g.on('pageerror',lambda e:F.append(str(e)));g.goto(u);g.wait_for_timeout(900);g.tap('#typed')
-    s=g.context.new_cdp_session(g);out=[]
-    for ch in 'aG!\u2019 ':s.send('Input.insertText',{'text':ch});g.wait_for_timeout(85);out.append(g.evaluate(DOWN));g.wait_for_timeout(260)
-    print('phone keyboard',out,repr(g.evaluate('typed.value')))
+    s=g.context.new_cdp_session(g)
     def finger(code):   # on an upright phone the board lies on its side
         q=g.locator('#board canvas').bounding_box();c=next(c for c in codes if c[0]==code);x=(c[3]+c[5]/2)/2400;y=(c[4]+c[6]/2)/853
         if q['height']>q['width']:g.touchscreen.tap(q['x']+q['width']*(1-y),q['y']+q['height']*x)
@@ -64,13 +63,13 @@ with sync_playwright() as p:
         return round(c[5]*max(q['width'],q['height'])/2400)
     fits=lambda:g.evaluate("[...document.querySelectorAll('#typed,#loud,#dark,#board')].map(e=>{const r=e.getBoundingClientRect(),m=e.id=='board'?Math.max(r.width,r.height)*.0225:1;return r.left>=-m&&r.top>=-m&&r.right<=innerWidth+m&&r.bottom<=innerHeight+m})")
     for name,w,h in(('upright',393,659),('on its side',759,343),('small',320,454),('small on its side',568,232)):
-        g.set_viewport_size({'width':w,'height':h});g.wait_for_timeout(250);g.evaluate("typed.value=''")
+        g.set_viewport_size({'width':w,'height':h});g.wait_for_timeout(250);clear(g)
         size=[finger(c) for c in('KeyT','Digit1','ArrowLeft','Slash','KeyQ')][0];g.wait_for_timeout(120)
-        print(name,repr(g.evaluate('typed.value')),'key',size,'px, all on screen',fits(),'own keyboard',g.evaluate('typed.inputMode'),'| past the edges of the board by',g.evaluate("(()=>{const q=s=>document.querySelector(s).getBoundingClientRect(),b=q('#board'),t=q('#sheet'),up=b.height>b.width,[p,l]=up?['top','height']:['left','width'],k=b[l]/2400;return [b[p]+54*k-t[p],t[p]+t[l]-b[p]-2346*k].map(v=>+v.toFixed(1))})()"));O and g.screenshot(path=O+'/phone-'+name.replace(' ','-')+'.png')
-    g.set_viewport_size({'width':759,'height':343});g.wait_for_timeout(250);g.evaluate("typed.value=''");q=g.locator('#board canvas').bounding_box()
+        print(name,repr(g.evaluate('Sheet.value()')),'key',size,'px, all on screen',fits(),'own keyboard',g.evaluate("document.querySelector('input,textarea,[contenteditable]')?'yes':'none'"),'| past the edges of the board by',g.evaluate("(()=>{const q=s=>document.querySelector(s).getBoundingClientRect(),b=q('#board'),t=q('#sheet'),up=b.height>b.width,[p,l]=up?['top','height']:['left','width'],k=b[l]/2400;return [b[p]+54*k-t[p],t[p]+t[l]-b[p]-2346*k].map(v=>+v.toFixed(1))})()"));O and g.screenshot(path=O+'/phone-'+name.replace(' ','-')+'.png')
+    g.set_viewport_size({'width':759,'height':343});g.wait_for_timeout(250);clear(g);q=g.locator('#board canvas').bounding_box()
     def spot(code,n):c=next(c for c in codes if c[0]==code);return {'x':q['x']+q['width']*(c[3]+c[5]/2)/2400,'y':q['y']+q['height']*(c[4]+c[6]/2)/853,'id':n}
     touch=lambda kind,*a:(s.send('Input.dispatchTouchEvent',{'type':kind,'touchPoints':list(a)}),g.wait_for_timeout(120))
     S,A,B=spot('ShiftLeft',1),spot('KeyA',2),spot('KeyB',2)
     touch('touchStart',S);touch('touchStart',S,A);both=g.evaluate(DOWN);touch('touchEnd');touch('touchStart',B);touch('touchEnd');touch('touchStart',S);touch('touchEnd');touch('touchStart',B);touch('touchEnd');touch('touchStart',B);touch('touchEnd');g.wait_for_timeout(250)
-    print('shift held with a letter, a letter, shift tapped, two letters (AbBb):',both,repr(g.evaluate('typed.value')),'left down',repr(g.evaluate(DOWN)))
+    print('shift held with a letter, a letter, shift tapped, two letters (AbBb):',both,repr(g.evaluate('Sheet.value()')),'left down',repr(g.evaluate(DOWN)))
     print(F);b.close()

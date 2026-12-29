@@ -1,0 +1,63 @@
+# What the keys do on the sheet: with a real keyboard, the mouse and a thumb. python tests/sheet_check.py (needs playwright)
+import functools,http.server,os,threading
+from playwright.sync_api import sync_playwright
+ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..');O=os.environ.get('SHOTS')
+class Q(http.server.SimpleHTTPRequestHandler):
+    def log_message(s,*a):pass
+v=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Q,directory=ROOT));threading.Thread(target=v.serve_forever,daemon=True).start();u=f'http://127.0.0.1:{v.server_port}/'
+with sync_playwright() as p:
+    b=p.chromium.launch();F=[]
+    def page(w,h,t):
+        c=b.new_context(viewport={'width':w,'height':h},device_scale_factor=2 if O else 1,has_touch=t,is_mobile=t,service_workers='block');c.grant_permissions(['clipboard-read','clipboard-write'],origin=u)
+        g=c.new_page();g.on('pageerror',lambda e:F.append(str(e)));g.goto(u);g.wait_for_timeout(500);return g
+    val=lambda g:g.evaluate('Sheet.value()');sel=lambda g:g.evaluate('Sheet.selected()')
+    def put(g,s):g.evaluate("s=>{Sheet.setOver(false);Sheet.selectAll();Sheet.erase(true);if(s)Sheet.write(s)}",s)
+    def eq(a,b,what):assert a==b,(what,a,b)
+    # ---- a real keyboard
+    g=page(1300,850,False);k=g.keyboard.press
+    def do(start,keys,want,picked=''):
+        put(g,start)
+        for x in keys.split():k(x);g.wait_for_timeout(15)
+        eq(val(g),want,(start,keys));eq(sel(g),picked,(start,keys,'selected'))
+    g.keyboard.type('Hi there! 100% "ok" (yes)\nnext',delay=5);eq(val(g),'Hi there! 100% "ok" (yes)\nnext','typing')
+    do('one two','Control+a','one two','one two');do('one two','Control+a x','x');do('one two','Control+Backspace','one ')
+    do('one two','Shift+ArrowLeft Shift+ArrowLeft Shift+ArrowLeft','one two','two');do('one two','Control+Shift+ArrowLeft Delete','one ')
+    do('one two','Control+Shift+ArrowLeft Control+c End Control+v','one twotwo');do('one two','Control+Shift+ArrowLeft Control+x Home Control+v','twoone ')
+    do('one two','Home Insert X Y Insert Z','XYZe two');do('one two','Control+a Escape a','one twoa')
+    do('ab\ncd','ArrowUp x','abx\ncd');do('ab\ncd','Home ArrowUp ArrowUp x','xab\ncd');do('ab\ncd','PageUp ArrowDown x','ab\nxcd');do('ab\ncd','Control+Home Shift+End','ab\ncd','ab')
+    do('ab\n','x','ab\nx');do('ab\n\n','ArrowUp x','ab\nx\n');do('abc','ArrowLeft Enter','ab\nc')
+    do('','a b c Control+z','');do('','a b c Control+z Control+y','abc');do('ab','Backspace Control+z','ab');do('one two','Control+a Delete Control+z Control+Shift+z','')
+    put(g,'x');g.evaluate("navigator.clipboard.writeText('a\\r\\nb')");k('Control+v');g.wait_for_timeout(60);eq(val(g),'xa\nb','paste from elsewhere')
+    # up and down go by the rows as they are seen, and keep their place over a short one
+    put(g,'w'*30+' '+'i'*200+' '+'m'*60);k('ArrowUp');k('ArrowDown');k('x');assert val(g).endswith('mx');put(g,'a long line here\nab\nanother long line');k('ArrowUp');k('ArrowUp');k('x');eq(val(g).split('\n')[1],'ab','kept its place');assert 'x' in val(g).split('\n')[0]
+    print('a real keyboard: pass')
+    # ---- the mouse on the sheet
+    put(g,'one two three');X=lambda s,at:g.evaluate("([s,at])=>{const n=document.querySelector('.text div').firstChild,i=n.data.indexOf(s)+at,r=document.createRange();r.setStart(n,i);r.setEnd(n,i+1);const b=r.getBoundingClientRect();return [b.left+1,b.top+b.height/2]}",[s,at])
+    g.mouse.click(*X('two',0));k('x');eq(val(g),'one xtwo three','click');put(g,'one two three');g.wait_for_timeout(400)
+    g.mouse.move(*X('two',0));g.mouse.down();g.mouse.move(*X('three',2),steps=4);g.mouse.up();eq(sel(g),'two th','drag');g.wait_for_timeout(400)
+    g.mouse.dblclick(*X('two',1));eq(sel(g),'two','two clicks');O and g.screenshot(path=O+'/sheet-computer.png');g.wait_for_timeout(400)
+    put(g,'\n'.join(str(n) for n in range(30)));assert g.evaluate('typed.scrollTop')>300;k('PageUp');eq(g.evaluate('typed.scrollTop'),0,'in sight');print('the mouse on the sheet: pass')
+    # ---- a thumb on the board, the phone upright and on its side
+    for name,w,h in(('upright',393,793),('on its side',852,393)):
+        g=page(w,h,True);K={c[0]:c for c in g.evaluate('KEYBOARD')}
+        def tap(*codes):
+            for code in codes:
+                q=g.locator('#board canvas').bounding_box();c=K[code];x=(c[3]+c[5]/2)/2400;y=(c[4]+c[6]/2)/853
+                if q['height']>q['width']:g.touchscreen.tap(q['x']+q['width']*(1-y),q['y']+q['height']*x)
+                else:g.touchscreen.tap(q['x']+q['width']*x,q['y']+q['height']*y)
+                g.wait_for_timeout(50)
+        def do(start,codes,want,picked=''):
+            put(g,start);tap(*codes.split());g.wait_for_timeout(120);eq(val(g),want,(name,start,codes));eq(sel(g),picked,(name,start,codes,'selected'))
+            assert g.evaluate("['ShiftLeft','ControlLeft','Fn'].every(c=>!Board.key(c).holds.size)") or picked,'left down'
+        do('one two','ControlLeft KeyA','one two','one two');do('one two','ControlLeft KeyA KeyX','x');do('one two','ControlLeft KeyA ControlLeft KeyC ArrowRight ControlLeft KeyV','one twoone two')
+        do('one two','ControlLeft KeyA ControlLeft KeyX','');do('one two','ControlLeft KeyV','one twoone two');do('one two','ControlLeft Backspace','one ')
+        do('one','Fn ArrowLeft Fn Insert KeyA KeyB','abe');do('one','Insert ArrowLeft KeyA Insert KeyB','onab');do('ab','KeyC ControlLeft KeyZ','ab');do('ab','KeyC ControlLeft KeyZ ControlLeft KeyY','abc')
+        do('ab','ShiftLeft ShiftLeft KeyC','abc');do('ab','ShiftLeft KeyC KeyD','abCd');do('ab','ShiftLeft ArrowLeft ArrowLeft Backspace','');do('ab','Fn Escape','ab`')
+        put(g,'one two');tap('ShiftLeft','ArrowLeft','ArrowLeft');eq(sel(g),'wo','shift stays for the arrows');tap('ShiftLeft')
+        put(g,'Select all of this\nwith ctrl and A');g.wait_for_timeout(100);tap('ControlLeft','KeyA');O and g.screenshot(path=O+f'/sheet-{name.replace(" ","-")}.png')
+        # nothing here that a phone would take for a place to write
+        assert g.evaluate("!document.querySelector('input,textarea,[contenteditable]')&&getComputedStyle(typed).webkitUserSelect==='none'")
+        put(g,'one two three');n=g.evaluate("(()=>{const n=document.querySelector('.text div').firstChild,r=document.createRange();r.setStart(n,4);r.setEnd(n,5);const b=r.getBoundingClientRect();return innerHeight>innerWidth?[b.left+b.width/2,b.top+1]:[b.left+1,b.top+b.height/2]})()")
+        g.touchscreen.tap(*n);g.wait_for_timeout(60);tap('KeyX');eq(val(g),'one xtwo three',name+' tap in the text')
+        print('a thumb,',name+': pass')
+    assert not F,F;b.close()
