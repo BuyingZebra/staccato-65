@@ -2,13 +2,15 @@
 *{box-sizing:border-box}
 html{background:#e9e9ed}html.dark{background:#b8b8bb}   /* as the top of the ground: a phone paints its own edges with it */
 body{margin:0;position:relative;isolation:isolate;color:var(--ink)}
-main{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(18px,4vh,44px);padding:clamp(18px,5vh,56px) 0}
+main{--board:min(1244px,100vw);position:relative;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(18px,4vh,44px);padding:clamp(18px,5vh,56px) 0}
 /* The sheet: the same soft white in light and dark, with the two icons in its lower corner, clear of the text. */
 .box{width:min(620px,100vw - 28px);height:clamp(130px,24vh,210px);display:flex;flex-direction:column;border-radius:14px;background:var(--paper);box-shadow:var(--edge)}
 .box:focus-within{box-shadow:0 0 0 2px #2f9c90,0 8px 22px #35343c1f}
 #typed{flex:1;min-height:0;width:100%;margin:0;padding:18px 20px 0;border:0;border-radius:inherit;outline:none;resize:none;background:none;color:inherit;font:19px/1.5 "Helvetica Neue",Helvetica,Arial,sans-serif}
 #typed::placeholder{color:#74737a;opacity:1}
 #capsOn{margin-right:6px;font:700 11px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.06em;padding:4px 7px;border-radius:5px;background:#8b8890;color:#fff}
+/* The release, in line with the left edge of the case. */
+#version{position:absolute;left:calc(50% - var(--board)*.4775);bottom:10px;font:11px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.04em}
 [hidden]{display:none!important}
 /* The ground. Dark is the same room with less light: everything at 79%, the pictures of the board too
    (scene/build.py), and only the lettering lit. */
@@ -42,6 +44,7 @@ body::after{background:#000;opacity:0;transition:opacity .45s}
   .box{flex-direction:row;width:calc(var(--board)*.955 - 4px);height:64px;border-radius:12px}
   #typed{padding:8px 0 8px 14px;font-size:17px;line-height:24px}
   .bar{padding:0 6px}
+  #version{bottom:5px;font-size:10px}
   #board{width:var(--board)}
   #board canvas{touch-action:none}
 }
