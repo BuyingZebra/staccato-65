@@ -45,5 +45,14 @@ with sync_playwright() as p:
     s=g.context.new_cdp_session(g);out=[]
     for ch in 'aG!\u2019 ':s.send('Input.insertText',{'text':ch});g.wait_for_timeout(85);out.append(g.evaluate(DOWN));g.wait_for_timeout(260)
     print('phone keyboard',out,repr(g.evaluate('typed.value')))
-    q=g.locator('#board canvas').bounding_box();c=next(c for c in codes if c[0]=='KeyT');k=q['width']/2400;g.touchscreen.tap(q['x']+(c[3]+c[5]/2)*k,q['y']+(c[4]+c[6]/2)*k);print('finger on the picture',repr(g.evaluate('typed.value')),'key width',round(c[5]*k),'px')
-    print('sideways',g.evaluate("document.documentElement.scrollWidth"));g.wait_for_timeout(300);O and g.screenshot(path=O+'/phone.png');print(F);b.close()
+    def finger(code):   # on an upright phone the board lies on its side
+        q=g.locator('#board canvas').bounding_box();c=next(c for c in codes if c[0]==code);x=(c[3]+c[5]/2)/2400;y=(c[4]+c[6]/2)/853
+        if q['height']>q['width']:g.touchscreen.tap(q['x']+q['width']*(1-y),q['y']+q['height']*x)
+        else:g.touchscreen.tap(q['x']+q['width']*x,q['y']+q['height']*y)
+        return round(c[5]*max(q['width'],q['height'])/2400)
+    fits=lambda:g.evaluate("[...document.querySelectorAll('#typed,#loud,#dark,#board')].map(e=>{const r=e.getBoundingClientRect();return r.left>=-1&&r.top>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1})")
+    for name,w,h in(('upright',393,659),('on its side',759,343),('small',320,454),('small on its side',568,232)):
+        g.set_viewport_size({'width':w,'height':h});g.wait_for_timeout(250);g.evaluate("typed.value=''")
+        size=[finger(c) for c in('KeyT','Digit1','ArrowLeft','Slash','KeyQ')][0];g.wait_for_timeout(120)
+        print(name,repr(g.evaluate('typed.value')),'key',size,'px, all on screen',fits(),'own keyboard',g.evaluate('typed.inputMode'));O and g.screenshot(path=O+'/phone-'+name.replace(' ','-')+'.png')
+    print(F);b.close()

@@ -1,18 +1,20 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>STACCATO-65</title>
-<link rel="stylesheet" href="style.css?v=ccfb90b5">
+<link rel="stylesheet" href="style.css?v=3427c797">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="description" content="A keyboard that types along with you.">
 <meta name="theme-color" content="#e6e6e9">
 </head><body>
-<div class="bar"><button type="button" id="loud" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" d="M4 9.500h3.500L12 5.500v13l-4.500-4H4z"/><path class="on" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="off" d="m16 9.500 5 5m0-5-5 5"/></svg></button><button type="button" id="dark" aria-pressed="false" aria-label="Dark"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.500 10.500z"/></svg></button></div>
-<div class="box"><textarea id="typed" aria-label="Type here" spellcheck="false" autocomplete="off" autocapitalize="sentences" placeholder="Type something"></textarea><span id="capsOn" hidden>CAPS</span></div>
+<main>
+<div class="top"><div class="box"><textarea id="typed" aria-label="Type here" spellcheck="false" autocomplete="off" autocapitalize="sentences" placeholder="Type something"></textarea><span id="capsOn" hidden>CAPS</span></div>
+<div class="bar"><button type="button" id="loud" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" d="M4 9.500h3.500L12 5.500v13l-4.500-4H4z"/><path class="on" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="off" d="m16 9.500 5 5m0-5-5 5"/></svg></button><button type="button" id="dark" aria-pressed="false" aria-label="Dark"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.500 10.500z"/></svg></button></div></div>
 <div id="board"><img src="pictures/up.webp" width="2400" height="853" alt="A small grey keyboard with light keys, a teal esc key, a red enter key and an amber space bar"><img class="night" width="2400" height="853" alt=""><canvas width="2400" height="853" aria-hidden="true"></canvas></div>
+</main>
 <script src="keys.js?v=2220a29e"></script>
 <script src="takes.js?v=728f56f6"></script>
 <script src="sound.js?v=f62d0d3c"></script>
-<script src="keyboard.js?v=a2aaea69"></script>
+<script src="keyboard.js?v=d8288059"></script>
 <script>if(matchMedia('(pointer:fine)').matches)document.getElementById('typed').focus()</script>
 </body></html>

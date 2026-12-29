@@ -23,7 +23,7 @@ Before each release run `python stamp.py`, or browsers may mix the new page with
   by Unicae Games (CC0, free for any use). Thank you!
 - `keys.js`: the keys and their places. Made by `scene/build.py`, not by hand.
 - `pictures/`: the board at rest (clear background), and with all keys down at three depths. The `dark-` set is
-  the same, evenly turned down to 72%, with only the lettering lit.
+  the same, evenly turned down to 79%, with only the lettering lit.
 - `tests/typing_check.py`: types on the page in a real browser (needs Playwright). `SHOTS=folder` also saves pictures.
 
 ## Changing the board

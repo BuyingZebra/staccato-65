@@ -30,7 +30,7 @@ def pictures():
             for k in l.KEYS:
                 if k['g']==g:x,y,w,h=rect(k);sheet.paste(im.crop((x,y,x+w,y+h)),(x,y))
         sheet.save(ROOT+f'pictures/down-{n}.webp',quality=88,method=6)
-def dark(level=.72):   # the light pictures, evenly turned down, with the lettering lit and a little bloom
+def dark(level=.79):   # the light pictures, evenly turned down, with the lettering lit and a little bloom
     import numpy as np
     from PIL import ImageFilter
     for n,name in enumerate(('up','down-1','down-2','down-3')):

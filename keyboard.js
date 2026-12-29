@@ -122,9 +122,14 @@ function type(key){
   page.scrollTop=start===text.length?page.scrollHeight:page.scrollTop;
 }
 const fingers=new Map();
+// This is the keyboard here: a phone need not bring its own.
+if(matchMedia('(pointer:coarse)').matches)page.inputMode='none';
 canvas.addEventListener('pointerdown',e=>{
   if(e.button)return;
-  const box=canvas.getBoundingClientRect(),x=(e.clientX-box.left)*canvas.width/box.width,y=(e.clientY-box.top)*canvas.height/box.height;
+  // On an upright phone the board lies on its side, its top to the right.
+  const box=canvas.getBoundingClientRect(),side=box.height>box.width;
+  const x=(side?(e.clientY-box.top)/box.height:(e.clientX-box.left)/box.width)*canvas.width;
+  const y=(side?(box.right-e.clientX)/box.width:(e.clientY-box.top)/box.height)*canvas.height;
   const key=[...keys.values()].find(k=>x>=k.x&&x<k.x+k.w&&y>=k.y&&y<k.y+k.h);
   if(!key)return;
   e.preventDefault();
