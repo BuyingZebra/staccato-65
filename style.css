@@ -35,7 +35,7 @@ body::after{background:#000;opacity:0;transition:opacity .45s}
   body{--wide:100vw;--high:100vh;--wide:100dvw;--high:100dvh}
   main{position:fixed;left:0;top:0;width:var(--wide);height:var(--high);min-height:0;gap:10px;padding:0;
     --board:min(var(--wide) - 12px,(var(--high) - 64px - 34px)*2.8136)}
-  .top{grid-template-columns:minmax(0,1fr) auto;gap:10px;width:calc(var(--board)*0.9550)}
+  .top{grid-template-columns:minmax(0,1fr) auto;gap:10px;width:calc(var(--board)*.955 - 4px)}
   .box{grid-column:1}
   .bar{flex-direction:row;align-items:center}
   #typed{height:64px;padding:8px 14px;font-size:17px;line-height:24px;border-radius:12px}
