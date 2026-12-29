@@ -12,8 +12,9 @@ test('every mark is up to date (if not: python kit/stamp.py)',()=>{
   for(const [,file,given] of page.matchAll(/"([\w./-]+\.(?:css|js))(?:\?v=(\w+))?"/g))assert.equal(given,mark(file),file);
 });
 test('the version is the one in kit.json',()=>{
-  assert.match(app.version,/^\d+\.\d+\.\d+$/);
-  assert.ok(page.includes(`id="version">Version: ${app.version}<`));
+  assert.ok(Number.isInteger(app.version));
+  const shown=page.match(/id="version">Version: (\d+\.\d\.\d)</)[1];   // 14 is 0.1.4
+  assert.equal(Number(shown.replaceAll('.','')),app.version);
 });
 test('every file of the page is in the offline copy',()=>{
   const inside=folder=>readdirSync(at(folder)).filter(file=>/\.(css|js|webp)$/.test(file)).map(file=>folder+'/'+file);

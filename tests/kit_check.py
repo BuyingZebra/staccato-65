@@ -5,7 +5,7 @@ ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..');O=os.environ.
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(s,*a):pass
 v=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Q,directory=ROOT));threading.Thread(target=v.serve_forever,daemon=True).start();u=f'http://127.0.0.1:{v.server_port}/'
-want='Version: '+json.load(open(ROOT+'/kit.json'))['version']
+n=json.load(open(ROOT+'/kit.json'))['version'];want=f'Version: {n//100}.{n//10%10}.{n%10}'
 LOOK="""()=>{const parts=[...document.querySelectorAll('[data-debug-label]')],boxes=[...document.querySelectorAll('.kitBox')],r=e=>{const b=e.getBoundingClientRect();return [b.left,b.top,b.right,b.bottom]};
 return {names:boxes.map(b=>b.textContent),fit:parts.length===boxes.length&&parts.every((p,i)=>r(p).every((n,k)=>Math.abs(n-r(boxes[i])[k])<.6)),
 clear:(l=>l.every((a,i)=>l.every((b,k)=>i===k||a[2]<=b[0]+.5||b[2]<=a[0]+.5||a[3]<=b[1]+.5||b[3]<=a[1]+.5)))([...document.querySelectorAll('.kitLabel')].map(r)),

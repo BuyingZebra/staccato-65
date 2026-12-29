@@ -38,7 +38,7 @@ Every part has its own file.
 
 ## Each release
 
-1. Raise the version in `kit.json`.
+1. Raise the number in `kit.json` by one. Release 14 shows as 0.1.4.
 2. `python kit/stamp.py` marks every file with its content. A device takes a release only if every file fits its mark.
 3. `node --test tests/*.test.mjs` takes a second and needs no browser.
 4. In a real browser (needs Playwright): `python tests/typing_check.py` types on the page (`SHOTS=folder` also saves
