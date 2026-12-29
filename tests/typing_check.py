@@ -69,7 +69,7 @@ with sync_playwright() as p:
     for name,w,h in(('upright',393,659),('on its side',759,343),('small',320,454),('small on its side',568,232)):
         g.set_viewport_size({'width':w,'height':h});g.wait_for_timeout(250);g.evaluate("typed.value=''")
         size=[finger(c) for c in('KeyT','Digit1','ArrowLeft','Slash','KeyQ')][0];g.wait_for_timeout(120)
-        print(name,repr(g.evaluate('typed.value')),'key',size,'px, all on screen',fits(),'own keyboard',g.evaluate('typed.inputMode'));O and g.screenshot(path=O+'/phone-'+name.replace(' ','-')+'.png')
+        print(name,repr(g.evaluate('typed.value')),'key',size,'px, all on screen',fits(),'own keyboard',g.evaluate('typed.inputMode'),'| past the edges of the board by',g.evaluate("(()=>{const q=s=>document.querySelector(s).getBoundingClientRect(),b=q('#board'),t=q('.top'),up=b.height>b.width,[p,l]=up?['top','height']:['left','width'],k=b[l]/2400;return [b[p]+54*k-t[p],t[p]+t[l]-b[p]-2346*k].map(v=>+v.toFixed(1))})()"));O and g.screenshot(path=O+'/phone-'+name.replace(' ','-')+'.png')
     g.set_viewport_size({'width':759,'height':343});g.wait_for_timeout(250);g.evaluate("typed.value=''");q=g.locator('#board canvas').bounding_box()
     def spot(code,n):c=next(c for c in codes if c[0]==code);return {'x':q['x']+q['width']*(c[3]+c[5]/2)/2400,'y':q['y']+q['height']*(c[4]+c[6]/2)/853,'id':n}
     touch=lambda kind,*a:(s.send('Input.dispatchTouchEvent',{'type':kind,'touchPoints':list(a)}),g.wait_for_timeout(120))
