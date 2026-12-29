@@ -17,7 +17,7 @@ with sync_playwright() as p:
         assert g.inner_text('#version')==want
         out=g.evaluate("['#version','#debug'].every(s=>{const r=document.querySelector(s).getBoundingClientRect();return r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight})");assert out,name
         press=(lambda:g.tap('#debug')) if t else (lambda:g.click('#debug'))
-        O and g.screenshot(path=f'{O}/kit-{name}-off.png');press();g.wait_for_timeout(200);d=g.evaluate(LOOK);O and g.screenshot(path=f'{O}/kit-{name}.png');assert d['fit'] and d['seen'] and d['clear'],(name,d)
+        O and g.screenshot(path=f'{O}/kit-{name}-off.png');press();g.wait_for_timeout(200);d=g.evaluate(LOOK);O and g.screenshot(path=f'{O}/kit-{name}.png');assert g.evaluate("getComputedStyle(debug).color===getComputedStyle(version).color"),'the button has a colour of its own';assert d['fit'] and d['seen'] and d['clear'],(name,d)
         if not t:
             assert g.evaluate('document.activeElement.id')=='typed';g.keyboard.type('hi');assert g.input_value('#typed')=='hi'
             g.set_viewport_size({'width':1100,'height':700});g.wait_for_timeout(300);assert g.evaluate(LOOK)['fit'],'does not follow'

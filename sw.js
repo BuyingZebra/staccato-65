@@ -13,10 +13,10 @@ Offline.start("staccato-65",{
  "data/keys.js": "2220a29e",
  "data/takes.js": "728f56f6",
  "icon.png": "968afcb9",
- "index.html": "8f6c98c6",
+ "index.html": "699ff27f",
  "kit/debug.js": "41d22b59",
  "kit/footer.js": "b46b5a23",
- "kit/kit.css": "344e76ee",
+ "kit/kit.css": "c9bb1dbe",
  "kit/offline.js": "079f4654",
  "kit/update.js": "bd6a745b",
  "pictures/dark-down-1.webp": "860a4cee",
@@ -28,5 +28,5 @@ Offline.start("staccato-65",{
  "pictures/down-3.webp": "3ffd9e4b",
  "pictures/up.webp": "8b2e6505",
  "ui/phone.css": "843846ca",
- "ui/style.css": "35f3fd35"
+ "ui/style.css": "4168f1ab"
 });
