@@ -65,7 +65,7 @@ with sync_playwright() as p:
         if q['height']>q['width']:g.touchscreen.tap(q['x']+q['width']*(1-y),q['y']+q['height']*x)
         else:g.touchscreen.tap(q['x']+q['width']*x,q['y']+q['height']*y)
         return round(c[5]*max(q['width'],q['height'])/2400)
-    fits=lambda:g.evaluate("[...document.querySelectorAll('#typed,#loud,#dark,#board')].map(e=>{const r=e.getBoundingClientRect();return r.left>=-1&&r.top>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1})")
+    fits=lambda:g.evaluate("[...document.querySelectorAll('#typed,#loud,#dark,#board')].map(e=>{const r=e.getBoundingClientRect(),m=e.id=='board'?Math.max(r.width,r.height)*.0225:1;return r.left>=-m&&r.top>=-m&&r.right<=innerWidth+m&&r.bottom<=innerHeight+m})")
     for name,w,h in(('upright',393,659),('on its side',759,343),('small',320,454),('small on its side',568,232)):
         g.set_viewport_size({'width':w,'height':h});g.wait_for_timeout(250);g.evaluate("typed.value=''")
         size=[finger(c) for c in('KeyT','Digit1','ArrowLeft','Slash','KeyQ')][0];g.wait_for_timeout(120)

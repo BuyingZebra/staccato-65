@@ -1,6 +1,6 @@
-:root{color-scheme:light;--ink:#46454b;--paper:#f1f0ee;--edge:0 0 0 1px #35343c1f,0 8px 22px #35343c1f}
+:root{color-scheme:light;--ink:#46454b;--paper:#f1f0ee;--ground:radial-gradient(115% 125% at 34% 6%,#fbfbfc,#dedee3 42%,#a9a9b1);--edge:0 0 0 1px #35343c1f,0 8px 22px #35343c1f}
 *{box-sizing:border-box}
-html{background:#e9e9ed}html.dark{background:#b8b8bb}   /* as the top of the ground: a phone paints its own edges with it */
+html{background:#d9d9df}html.dark{background:#acacb0}   /* a phone paints the strip behind its clock with it */
 body{margin:0;position:relative;isolation:isolate;color:var(--ink)}
 main{--board:min(1244px,100vw);position:relative;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(18px,4vh,44px);padding:clamp(18px,5vh,56px) 0}
 /* The sheet: the same soft white in light and dark, with the two icons in its lower corner, clear of the text. */
@@ -14,7 +14,7 @@ main{--board:min(1244px,100vw);position:relative;min-height:100vh;min-height:100
 [hidden]{display:none!important}
 /* The ground. Dark is the same room with less light: everything at 79%, the pictures of the board too
    (scene/build.py), and only the lettering lit. */
-body::before,body::after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(115% 125% at 34% 6%,#fbfbfc,#dedee3 42%,#a9a9b1)}
+body::before,body::after{content:"";position:absolute;inset:0;z-index:-1;background:var(--ground)}
 body::after{background:#000;opacity:0;transition:opacity .45s}
 .dark body::after{opacity:.21}
 .bar{flex:none;display:flex;align-items:center;justify-content:flex-end;padding:0 8px 6px}
@@ -23,7 +23,7 @@ body::after{background:#000;opacity:0;transition:opacity .45s}
 .bar button:focus-visible{outline:2px solid #2f9c90;outline-offset:-3px}
 .bar [aria-pressed=false] .on,.bar [aria-pressed=true] .off{display:none}
 /* 1244px is life size on a screen of 96 px to the inch: 19.05 mm from key to key. */
-#board{position:relative;width:min(1244px,100vw)}
+#board{position:relative;width:var(--board)}
 #board img{display:block;width:100%;height:auto;pointer-events:none;filter:drop-shadow(0 6px 7px #35343c24) drop-shadow(0 20px 27px #35343c2e)}
 #board .night{position:absolute;inset:0;filter:none;opacity:0;transition:opacity .45s}
 .dark #board .night{opacity:1}
@@ -32,24 +32,25 @@ body::after{background:#000;opacity:0;transition:opacity .45s}
    so that turning the phone to the left gives a full board, whether or not the phone turns the page itself. */
 @media (pointer:coarse) and (max-width:600px),(pointer:coarse) and (max-height:500px){
   html,body{height:100%;overflow:hidden;overscroll-behavior:none}
-  /* The ground runs under the camera and the rounded corners; the board stays clear of them, by the same
-     amount at both ends. Its picture has a margin of its own, so a little less than the phone asks is enough.
-     Upright or on its side, everything lies on the same spot of the glass, so a turn has nothing to change. */
-  body{--wide:100vw;--high:100vh;--wide:100dvw;--high:100dvh;
-    --ends:max(0px,max(env(safe-area-inset-top,0px),env(safe-area-inset-right,0px),env(safe-area-inset-bottom,0px),env(safe-area-inset-left,0px)) - 14px)}
+  /* The ground runs under the camera and the rounded corners; the case stays just clear of them, as wide as that
+     allows and as large upright as on its side. The sheet takes the height that is left, with one margin
+     above it, below it and under the case. */
+  body{--wide:100vw;--high:100vh;--wide:100dvw;--high:100dvh;--ends:max(10px,env(safe-area-inset-left,0px) - 5px,env(safe-area-inset-right,0px) - 5px)}
   body::before,body::after{position:fixed;inset:0 auto auto 0;width:100lvw;height:100lvh}
   main,body::before,body::after{transform-origin:0 0;transform:translateX(0) rotate(0);will-change:transform}
-  main{position:fixed;left:0;top:0;width:var(--wide);height:var(--high);min-height:0;gap:10px;padding:0;
-    --board:min(var(--wide) - 2*var(--ends) - 12px,(var(--high) - 64px - 34px)*2.8136)}
-  .box{flex-direction:row;width:calc(var(--board)*.955 - 4px);height:64px;border-radius:12px}
-  #typed{padding:8px 0 8px 14px;font-size:17px;line-height:24px}
+  main{position:fixed;left:0;top:0;width:var(--wide);height:var(--high);min-height:0;gap:0;padding:0;justify-content:space-evenly;
+    --gap:clamp(10px,var(--high)*.045,18px);--case:min(var(--wide) - 2*var(--ends),(var(--high) - 64px - 3*var(--gap))*2.996);
+    --board:calc(var(--case)/.955);--sheet:clamp(64px,var(--high) - var(--case)*.3338 - 3*var(--gap),112px)}
+  .box{flex-direction:row;width:calc(var(--case) - 4px);height:var(--sheet);border-radius:12px}
+  #typed{align-self:center;height:48px;height:round(down,var(--sheet) - 14px,24px);padding:0 0 0 14px;border-radius:0;font-size:17px;line-height:24px}   /* whole lines only */
   .bar{padding:0 6px}
   #version{bottom:5px;font-size:10px}
-  #board{width:var(--board)}
+  #board{margin:calc(var(--board)*-.02125) 0 calc(var(--board)*-.01542)}   /* the empty edge of its picture */
   #board canvas{touch-action:none}
 }
 @media (pointer:coarse) and (max-width:600px) and (orientation:portrait){
-  body{--wide:100vh;--high:100vw;--wide:100dvh;--high:100dvw}
+  body{--wide:100vh;--high:100vw;--wide:100dvh;--high:100dvw;--ends:max(10px,env(safe-area-inset-top,0px) - 9.5px,env(safe-area-inset-bottom,0px) - 9.5px)}
   main{transform:translateX(var(--high)) rotate(90deg)}
   body::before,body::after{width:100lvh;height:100lvw;transform:translateX(100lvw) rotate(90deg)}
+  body::before{background:linear-gradient(90deg,#d9d9dfff 0px,#d9d9dfee 20px,#d9d9dfbf 40px,#d9d9df80 60px,#d9d9df40 80px,#d9d9df11 100px,#d9d9df00 120px),var(--ground)}   /* out of the strip behind the clock */
 }
