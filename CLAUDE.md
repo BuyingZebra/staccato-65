@@ -5,8 +5,8 @@ A keyboard that types along. Plain HTML, CSS and JavaScript, no build step, no l
 ## Rules
 
 - Keep the look, sound and feel exactly as they are unless the owner asks.
-- Explain a proposed change in plain words first. Show it as a private preview before it goes public.
-- `main` is the public site. Do not push to it without a yes. No branches for ordinary changes.
+- `main` is the public site. Finished changes the owner asked for go there once all checks pass, without asking again.
+  No branches for ordinary changes.
 - Every side project of the owner has, without exception: the version in the footer as "Version: 0.1.4" (that is release 14), the debug
   button beside it, an offline copy, and automatic updating. All four come from `kit/`, which is the same in every
   app: change it here only in a way that suits all of them.
