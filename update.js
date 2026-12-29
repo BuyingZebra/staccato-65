@@ -1,16 +1,30 @@
 'use strict';
-// Brings in a new release by itself: looks for one when the page is opened and each time it is returned to.
+// The offline copy and new releases. sw.js keeps the files. A new release waits, whole, until the page
+// is opened or returned to with nothing on the sheet, and then takes over with one reload.
 (()=>{
-const shown=document.getElementById('version').textContent,page=document.getElementById('typed');
-async function look(){
+let copy=null,first=false;
+const canReload=()=>Sheet.isEmpty()&&!document.hidden;
+function apply(){if(copy?.waiting&&canReload())copy.waiting.postMessage('take over')}
+function look(){
   if(document.hidden)return;
-  try{
-    const answer=await fetch('./',{cache:'no-store'});if(!answer.ok)return;
-    const newest=(await answer.text()).match(/id="version">(V\d+)</)?.[1];
-    // Never while there is text in the box, and once for each release, so that it cannot go round in circles.
-    if(!newest||newest===shown||page.value||sessionStorage.getItem('staccato.update')===newest)return;
-    sessionStorage.setItem('staccato.update',newest);location.reload();
-  }catch{}
+  apply();
+  copy?.update().catch(()=>{});   // no connection: next time
 }
-if(location.protocol.startsWith('http')){look();document.addEventListener('visibilitychange',look);addEventListener('pageshow',e=>{if(e.persisted)look()})}
+async function start(){
+  try{
+    const worker=navigator.serviceWorker;
+    first=!worker.controller;
+    worker.addEventListener('controllerchange',()=>{
+      // The first copy ever kept is the page already on the screen.
+      if(first)first=false;else if(canReload())location.reload();
+    });
+    copy=await worker.register('sw.js',{updateViaCache:'none'});
+    copy.addEventListener('updatefound',()=>{const next=copy.installing;next?.addEventListener('statechange',()=>{if(next.state==='installed')apply()})});
+    apply();
+    document.addEventListener('visibilitychange',look);
+    addEventListener('pageshow',e=>{if(e.persisted)look()});
+  }catch{}   // the page works without it
+}
+// Not inside another page, and not where the browser has no place for it.
+if(isSecureContext&&self===top&&'serviceWorker' in navigator)addEventListener('load',start,{once:true});
 })();

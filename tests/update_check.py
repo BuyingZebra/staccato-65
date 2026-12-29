@@ -1,25 +1,45 @@
-# An open page brings in the next release by itself. python tests/update_check.py (needs playwright)
-import http.server,os,re,threading
+# The offline copy, and how an open page takes the next release. python tests/update_check.py (needs playwright)
+import functools,http.server,os,re,shutil,subprocess,sys,tempfile,threading,time
 from playwright.sync_api import sync_playwright
-os.chdir(os.path.dirname(os.path.abspath(__file__))+'/..')
-old=open('index.html').read();new=re.sub(r'(id="version">)V\d+',r'\1V999',old);N=dict(page=old,looks=0,stuck=False)
+ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..');T=tempfile.mkdtemp()
+def release(n):
+    d=f'{T}/{n}';os.mkdir(d)
+    for f in os.listdir(ROOT):
+        if re.search(r'\.(html|css|js|png|py)$',f):shutil.copy(f'{ROOT}/{f}',d)
+    shutil.copytree(ROOT+'/pictures',d+'/pictures')
+    p=open(d+'/index.html').read();open(d+'/index.html','w').write(re.sub(r'(id="version">)V\d+',rf'\g<1>V{n}',p))
+    open(d+'/style.css','a').write(f'/* {n} */');subprocess.run([sys.executable,d+'/stamp.py'],check=True)
+    for f in [*os.scandir(d),*os.scandir(d+'/pictures')]:os.utime(f.path,(n*1e6,n*1e6))   # the server tells new from old by the time, in whole seconds
+for n in(901,902,903):release(n)
+N={'root':f'{T}/901','bad':None}
 class H(http.server.SimpleHTTPRequestHandler):
+    def translate_path(s,p):return N['root']+'/'+p.split('?')[0].lstrip('/')
     def do_GET(s):
-        if s.path!='/':return super().do_GET()
-        look=s.headers.get('Sec-Fetch-Dest')!='document';N['looks']+=look
-        b=(new if look and N['stuck'] else N['page']).encode();s.send_response(200);s.send_header('Content-Type','text/html');s.send_header('Cache-Control','max-age=600');s.end_headers();s.wfile.write(b)
+        if N['bad'] and N['bad'] in s.path:return s.send_error(404)
+        super().do_GET()
     def log_message(s,*a):pass
-v=http.server.ThreadingHTTPServer(('127.0.0.1',0),H);threading.Thread(target=v.serve_forever,daemon=True).start()
+v=http.server.ThreadingHTTPServer(('127.0.0.1',0),H);threading.Thread(target=v.serve_forever,daemon=True).start();u=f'http://127.0.0.1:{v.server_port}/'
+now=lambda g:g.inner_text('#version')
+def wait(g,ok,ms=9000):
+    end=time.time()+ms/1000
+    while time.time()<end:
+        try:
+            if ok(g):return True
+        except Exception:pass   # in the middle of its reload
+        g.wait_for_timeout(100)
+    return False
+back=lambda g:g.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
 with sync_playwright() as p:
-    b=p.chromium.launch();u=f'http://127.0.0.1:{v.server_port}/'
-    def page():
-        g=b.new_context().new_page();g.F=[];g.L=[];g.on('pageerror',lambda e:g.F.append(str(e)));g.on('load',lambda _:g.L.append(1));g.goto(u);g.wait_for_timeout(500);return g
-    back=lambda g:(g.evaluate("document.dispatchEvent(new Event('visibilitychange'))"),g.wait_for_timeout(900))
-    now=lambda g:g.inner_text('#version')
-    g=page();first=now(g);back(g);assert now(g)==first and len(g.L)==1
-    h=page();h.fill('#typed','hello');N['page']=new;back(g);assert now(g)=='V999' and len(g.L)==2,(now(g),g.L)
-    back(h);assert now(h)==first and h.input_value('#typed')=='hello';h.fill('#typed','');back(h);assert now(h)=='V999'
-    N.update(page=old,stuck=True);k=page()
-    for _ in range(3):back(k)
-    assert len(k.L)==2,k.L   # the page stays old although a new one is announced: tried once, no more
-    assert not g.F+h.F+k.F;print('updates by itself, keeps typed text, never goes round in circles: pass')
+    b=p.chromium.launch();c=b.new_context();F=[]
+    c.add_init_script("caches.open('other-app 1');sessionStorage.opened=+(sessionStorage.opened||0)+1")
+    def page():g=c.new_page();g.on('pageerror',lambda e:F.append(str(e)));g.goto(u);return g
+    g=page();assert wait(g,lambda g:g.evaluate('!!navigator.serviceWorker.controller'));assert g.evaluate('+sessionStorage.opened')==1,'reloaded for the first copy'
+    c.set_offline(True);v_=N['root'];N['root']='/nowhere';g.reload();g.wait_for_timeout(600);g.keyboard.type('hello')
+    assert now(g)=='V901' and g.input_value('#typed')=='hello';g.click('#dark');assert wait(g,lambda g:g.evaluate("document.documentElement.classList.contains('dark')"));print('opens, types and turns dark offline: pass');g.click('#dark')
+    c.set_offline(False);N['root']=f'{T}/902';back(g);g.wait_for_timeout(2500);assert now(g)=='V901' and g.input_value('#typed')=='hello';print('typed text is never lost to a release: pass')
+    g.fill('#typed','');back(g);assert wait(g,lambda g:now(g)=='V902');g.wait_for_timeout(1500);assert g.evaluate('+sessionStorage.opened')==3;print('then takes it by itself, with one reload: pass')
+    N.update(root=f'{T}/903',bad='down-2');back(g);g.wait_for_timeout(2500);assert now(g)=='V902';g.reload();assert now(g)=='V902';print('half a release is not taken: pass')
+    N['bad']=None;back(g);assert wait(g,lambda g:now(g)=='V903')
+    k=g.evaluate('caches.keys()');assert len(k)==2 and 'other-app 1' in k,k;print('takes it once whole, clears its own old copies and nobody else\'s: pass')
+    assert not F,F;b.close()
+shutil.rmtree(T)

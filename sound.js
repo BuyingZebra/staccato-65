@@ -60,16 +60,6 @@ function turn(value){
   if(!on)context?.suspend().catch(()=>{});
   else if(context)wakeUp();
 }
-// With ?sound at the end of the address, or after five taps on the speaker, the page says how the sound is doing.
-let report=()=>{
-  report=()=>{};
-  const line=document.createElement('pre');
-  line.style.cssText='position:fixed;left:8px;bottom:8px;right:8px;margin:0;padding:8px;font:12px/1.4 monospace;white-space:pre-wrap;background:#000c;color:#fff;border-radius:8px;pointer-events:none;z-index:9';
-  document.body.append(line);
-  setInterval(()=>{line.textContent=`${document.getElementById('version').textContent}${self!==top?' (inside a page)':''} · sound ${on?'on':'off'} · ${context?.state??'not made yet'} · made ${made} · clock ${context?.currentTime.toFixed(1)??'-'} · ${context?.sampleRate??'-'} Hz · session ${navigator.audioSession?.type??'none'} · ${trouble||'no trouble'}\n${(navigator.userAgent.match(/(iPhone OS|Android) [\d_.]+|Version\/[\d.]+|CriOS\/\d+|GSA\/\d+/g)||[]).join(' ')}`},300);
-};
-if(new URLSearchParams(location.search).has('sound'))report();
-let taps=[];
-document.getElementById('loud').addEventListener('click',()=>{taps=[...taps,performance.now()].slice(-5);if(taps.length===5&&taps[4]-taps[0]<3000)report()});
-return {play,turn};
+const status=()=>({on,state:context?.state,made,clock:context?.currentTime,rate:context?.sampleRate,trouble});
+return {play,turn,status};
 })();

@@ -8,9 +8,6 @@ sv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Q,directory
 
 # which keys are not at rest: any ink inside their place on the canvas
 DOWN="""()=>{const c=document.querySelector('#board canvas').getContext('2d');return KEYBOARD.filter(k=>c.getImageData(k[3]+(k[5]>>1),k[4]+(k[6]>>1),1,1).data[3]>200).map(k=>k[0]).join()}"""
-import hashlib,re
-for f,v in re.findall(r'"([\w-]+\.(?:css|js))(?:\?v=(\w+))?"',open(ROOT+'/index.html').read()):
-    assert v==hashlib.sha256(open(ROOT+'/'+f,'rb').read()).hexdigest()[:8],f+' changed: run python stamp.py'
 with sync_playwright() as p:
     b=p.chromium.launch();g=b.new_context(viewport={'width':1366,'height':850},device_scale_factor=1.5).new_page();F=[];g.on('pageerror',lambda e:F.append(str(e)));g.on('response',lambda r:r.status>=400 and F.append(r.url));g.goto(u);g.wait_for_timeout(900)
     print('ready to type',g.evaluate('document.activeElement.id'),'| scroll',g.evaluate('[document.documentElement.scrollHeight,innerHeight,document.documentElement.scrollWidth]'),'| key pitch px',g.evaluate("(KEYBOARD.find(k=>k[0]=='KeyS')[3]-KEYBOARD.find(k=>k[0]=='KeyA')[3])*document.querySelector('#board').clientWidth/2400"));down=lambda:g.evaluate(DOWN);val=lambda:g.evaluate("typed.value");codes=g.evaluate("KEYBOARD")
@@ -69,7 +66,7 @@ with sync_playwright() as p:
     for name,w,h in(('upright',393,659),('on its side',759,343),('small',320,454),('small on its side',568,232)):
         g.set_viewport_size({'width':w,'height':h});g.wait_for_timeout(250);g.evaluate("typed.value=''")
         size=[finger(c) for c in('KeyT','Digit1','ArrowLeft','Slash','KeyQ')][0];g.wait_for_timeout(120)
-        print(name,repr(g.evaluate('typed.value')),'key',size,'px, all on screen',fits(),'own keyboard',g.evaluate('typed.inputMode'),'| past the edges of the board by',g.evaluate("(()=>{const q=s=>document.querySelector(s).getBoundingClientRect(),b=q('#board'),t=q('.box'),up=b.height>b.width,[p,l]=up?['top','height']:['left','width'],k=b[l]/2400;return [b[p]+54*k-t[p],t[p]+t[l]-b[p]-2346*k].map(v=>+v.toFixed(1))})()"));O and g.screenshot(path=O+'/phone-'+name.replace(' ','-')+'.png')
+        print(name,repr(g.evaluate('typed.value')),'key',size,'px, all on screen',fits(),'own keyboard',g.evaluate('typed.inputMode'),'| past the edges of the board by',g.evaluate("(()=>{const q=s=>document.querySelector(s).getBoundingClientRect(),b=q('#board'),t=q('#sheet'),up=b.height>b.width,[p,l]=up?['top','height']:['left','width'],k=b[l]/2400;return [b[p]+54*k-t[p],t[p]+t[l]-b[p]-2346*k].map(v=>+v.toFixed(1))})()"));O and g.screenshot(path=O+'/phone-'+name.replace(' ','-')+'.png')
     g.set_viewport_size({'width':759,'height':343});g.wait_for_timeout(250);g.evaluate("typed.value=''");q=g.locator('#board canvas').bounding_box()
     def spot(code,n):c=next(c for c in codes if c[0]==code);return {'x':q['x']+q['width']*(c[3]+c[5]/2)/2400,'y':q['y']+q['height']*(c[4]+c[6]/2)/853,'id':n}
     touch=lambda kind,*a:(s.send('Input.dispatchTouchEvent',{'type':kind,'touchPoints':list(a)}),g.wait_for_timeout(120))

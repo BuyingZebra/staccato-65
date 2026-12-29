@@ -2,10 +2,12 @@
 *{box-sizing:border-box}
 html{background:#d9d9df}html.dark{background:#acacb0}   /* a phone paints the strip behind its clock with it */
 body{margin:0;position:relative;isolation:isolate;color:var(--ink)}
-main{--board:min(1244px,100vw);position:relative;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(18px,4vh,44px);padding:clamp(18px,5vh,56px) 0}
+/* The stage fills the screen, the instrument stands in the middle of it, and holds the sheet and the board. */
+#stage{--board:min(1244px,100vw);position:relative;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:clamp(18px,5vh,56px) 0}
+#instrument{display:flex;flex-direction:column;align-items:center;gap:clamp(18px,4vh,44px)}
 /* The sheet: the same soft white in light and dark, with the two icons in its lower corner, clear of the text. */
-.box{width:min(620px,100vw - 28px);height:clamp(130px,24vh,210px);display:flex;flex-direction:column;border-radius:14px;background:var(--paper);box-shadow:var(--edge)}
-.box:focus-within{box-shadow:0 0 0 2px #2f9c90,0 8px 22px #35343c1f}
+#sheet{width:min(620px,100vw - 28px);height:clamp(130px,24vh,210px);display:flex;flex-direction:column;border-radius:14px;background:var(--paper);box-shadow:var(--edge)}
+#sheet:focus-within{box-shadow:0 0 0 2px #2f9c90,0 8px 22px #35343c1f}
 #typed{flex:1;min-height:0;width:100%;margin:0;padding:18px 20px 0;border:0;border-radius:inherit;outline:none;resize:none;background:none;color:inherit;font:19px/1.5 "Helvetica Neue",Helvetica,Arial,sans-serif}
 #typed::placeholder{color:#74737a;opacity:1}
 #capsOn{margin-right:6px;font:700 11px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.06em;padding:4px 7px;border-radius:5px;background:#8b8890;color:#fff}
@@ -17,40 +19,14 @@ main{--board:min(1244px,100vw);position:relative;min-height:100vh;min-height:100
 body::before,body::after{content:"";position:absolute;inset:0;z-index:-1;background:var(--ground)}
 body::after{background:#000;opacity:0;transition:opacity .45s}
 .dark body::after{opacity:.21}
-.bar{flex:none;display:flex;align-items:center;justify-content:flex-end;padding:0 8px 6px}
-.bar button{display:grid;place-items:center;width:44px;height:40px;padding:0;border:0;border-radius:9px;background:none;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-.bar button:active{opacity:.55}
-.bar button:focus-visible{outline:2px solid #2f9c90;outline-offset:-3px}
-.bar [aria-pressed=false] .on,.bar [aria-pressed=true] .off{display:none}
+#bar{flex:none;display:flex;align-items:center;justify-content:flex-end;padding:0 8px 6px}
+#bar button{display:grid;place-items:center;width:44px;height:40px;padding:0;border:0;border-radius:9px;background:none;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#bar button:active{opacity:.55}
+#bar button:focus-visible{outline:2px solid #2f9c90;outline-offset:-3px}
+#bar [aria-pressed=false] .on,#bar [aria-pressed=true] .off{display:none}
 /* 1244px is life size on a screen of 96 px to the inch: 19.05 mm from key to key. */
 #board{position:relative;width:var(--board)}
 #board img{display:block;width:100%;height:auto;pointer-events:none;filter:drop-shadow(0 6px 7px #35343c24) drop-shadow(0 20px 27px #35343c2e)}
 #board .night{position:absolute;inset:0;filter:none;opacity:0;transition:opacity .45s}
 .dark #board .night{opacity:1}
 #board canvas{position:absolute;inset:0;width:100%;height:100%;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-/* A phone: board as wide as it goes, two lines of text above it. Held upright, all of it lies on its side,
-   so that turning the phone to the left gives a full board, whether or not the phone turns the page itself. */
-@media (pointer:coarse) and (max-width:600px),(pointer:coarse) and (max-height:500px){
-  html,body{height:100%;overflow:hidden;overscroll-behavior:none}
-  /* The ground runs under the camera and the rounded corners; the case stays just clear of them, as wide as that
-     allows and as large upright as on its side. The sheet takes the height that is left, with one margin
-     above it, below it and under the case. */
-  body{--wide:100vw;--high:100vh;--wide:100dvw;--high:100dvh;--ends:max(10px,env(safe-area-inset-left,0px) - 5px,env(safe-area-inset-right,0px) - 5px)}
-  body::before,body::after{position:fixed;inset:0 auto auto 0;width:100lvw;height:100lvh}
-  main,body::before,body::after{transform-origin:0 0;transform:translateX(0) rotate(0);will-change:transform}
-  main{position:fixed;left:0;top:0;width:var(--wide);height:var(--high);min-height:0;gap:0;padding:0;justify-content:space-evenly;
-    --gap:clamp(10px,var(--high)*.045,18px);--case:min(var(--wide) - 2*var(--ends),(var(--high) - 64px - 3*var(--gap))*2.996);
-    --board:calc(var(--case)/.955);--sheet:clamp(64px,var(--high) - var(--case)*.3338 - 3*var(--gap),112px)}
-  .box{flex-direction:row;width:calc(var(--case) - 4px);height:var(--sheet);border-radius:12px}
-  #typed{align-self:center;height:48px;height:round(down,var(--sheet) - 14px,24px);padding:0 0 0 14px;border-radius:0;font-size:17px;line-height:24px}   /* whole lines only */
-  .bar{padding:0 6px}
-  #version{bottom:5px;font-size:10px}
-  #board{margin:calc(var(--board)*-.02125) 0 calc(var(--board)*-.01542)}   /* the empty edge of its picture */
-  #board canvas{touch-action:none}
-}
-@media (pointer:coarse) and (max-width:600px) and (orientation:portrait){
-  body{--wide:100vh;--high:100vw;--wide:100dvh;--high:100dvw;--ends:max(10px,env(safe-area-inset-top,0px) - 9.5px,env(safe-area-inset-bottom,0px) - 9.5px)}
-  main{transform:translateX(var(--high)) rotate(90deg)}
-  body::before,body::after{width:100lvh;height:100lvw;transform:translateX(100lvw) rotate(90deg)}
-  body::before{background:linear-gradient(90deg,#d9d9dfff 0px,#d9d9dfee 20px,#d9d9dfbf 40px,#d9d9df80 60px,#d9d9df40 80px,#d9d9df11 100px,#d9d9df00 120px),var(--ground)}   /* out of the strip behind the clock */
-}

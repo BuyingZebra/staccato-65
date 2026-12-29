@@ -12,19 +12,34 @@ number. It is drawn at life size, 19.05 mm from key to key, on a screen of 96 pi
 ## How it works
 
 Plain HTML, CSS and JavaScript, with nothing to build. GitHub Pages serves the `main` branch as it is.
-Before each release raise the number in the footer of `index.html`, which is how open pages know to update (`update.js`), then run `python stamp.py`, or browsers may mix the new page with old files for a while.
+Every part has its own file, loaded in this order:
 
-- `index.html`, `style.css`: the box, the board, and the page's own gradient and soft shadow.
-- `keyboard.js`: typing. A press plays through three pictures of the key, each a little deeper, on a canvas.
-  It draws only while a key moves.
-- `sound.js`, `takes.js`: the sound of the keys. Real key presses, made darker, with a dense low body under them.
-  `takes.js` is made by `sound/make.py`, not by hand. The recordings are from
+- `index.html`, `style.css`, `phone.css`: the page, how it looks, and how it is laid out on a phone.
+- `keys.js`: the keys and their places. Made by `scene/build.py`, not by hand.
+- `layout.js`, `Layout`: which keys make a letter, and which stand in for keys the board does not have.
+- `edit.js`, `Edit`: where the caret goes, and what backspace and delete take.
+- `sound.js`, `Sound`, and `takes.js`: the sound of the keys. Real key presses, made darker, with a dense low body
+  under them. `takes.js` is made by `sound/make.py`, not by hand. The recordings are from
   [Keyboard Soundpack #1](https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes)
   by Unicae Games (CC0, free for any use). Thank you!
-- `keys.js`: the keys and their places. Made by `scene/build.py`, not by hand.
+- `board.js`, `Board`: the pictures and how the keys move. A press plays through three pictures of the key, each a
+  little deeper, on a canvas. It draws only while a key moves.
+- `sheet.js`, `Sheet`: the text and the caps lock mark.
+- `input.js`: the real keyboard, and a phone's own.
+- `touch.js`: a finger or the mouse on the board.
+- `settings.js`: light or dark, sound on or off. `report.js` says how the sound is doing, only when asked for:
+  five quick taps on the speaker, or `?sound` at the end of the address.
+- `update.js`, `sw.js`: the offline copy, and how an open page takes the next release.
 - `pictures/`: the board at rest (clear background), and with all keys down at three depths. The `dark-` set is
   the same, evenly turned down to 79%, with only the lettering lit.
-- `tests/typing_check.py`: types on the page in a real browser (needs Playwright). `SHOTS=folder` also saves pictures.
+
+## Each release
+
+1. Raise the number in the footer of `index.html`.
+2. `python stamp.py` marks every file with its content. A device takes a release only if every file fits its mark.
+3. `node --test tests/*.test.mjs` takes a second and needs no browser.
+4. In a real browser (needs Playwright): `python tests/typing_check.py` types on the page (`SHOTS=folder` also saves
+   pictures), `tests/faults_check.py` breaks things around it, `tests/update_check.py` goes offline and updates.
 
 ## Changing the board
 

@@ -1,22 +1,46 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>STACCATO-65</title>
-<link rel="stylesheet" href="style.css?v=b436ee32">
-<link rel="icon" href="icon.png">
-<link rel="apple-touch-icon" href="icon.png">
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="A keyboard that types along with you.">
 <meta name="theme-color" content="#d9d9df">
-</head><body>
-<main>
-<div class="box"><textarea id="typed" aria-label="Type here" spellcheck="false" autocomplete="off" autocapitalize="sentences" placeholder="Type something"></textarea>
-<div class="bar"><span id="capsOn" hidden>CAPS</span><button type="button" id="loud" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" d="M4 9.500h3.500L12 5.500v13l-4.500-4H4z"/><path class="on" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="off" d="m16 9.500 5 5m0-5-5 5"/></svg></button><button type="button" id="dark" aria-pressed="false" aria-label="Dark"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.500 10.500z"/></svg></button></div></div>
-<div id="board" data-mark="7a8d67e1"><img src="pictures/up.webp?v=7a8d67e1" width="2400" height="853" alt="A small grey keyboard with light keys, a teal esc key, a red enter key and an amber space bar"><img class="night" width="2400" height="853" alt=""><canvas width="2400" height="853" aria-hidden="true"></canvas></div>
-<footer id="version">V12</footer>
+<title>STACCATO-65</title>
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="style.css?v=1e7378f6">
+<link rel="stylesheet" href="phone.css?v=11fcc3eb">
+<!-- One file for each part. In order: what is known, what is heard and seen, who types, the page itself. -->
+<script defer src="keys.js?v=2220a29e"></script>
+<script defer src="layout.js?v=3d8837c5"></script>
+<script defer src="edit.js?v=61a4caff"></script>
+<script defer src="takes.js?v=728f56f6"></script>
+<script defer src="sound.js?v=94cdd0e6"></script>
+<script defer src="board.js?v=d7a54bb4"></script>
+<script defer src="sheet.js?v=cd08c440"></script>
+<script defer src="input.js?v=66d2c200"></script>
+<script defer src="touch.js?v=9cbae813"></script>
+<script defer src="settings.js?v=4b901a5d"></script>
+<script defer src="update.js?v=6948e685"></script>
+</head>
+<body>
+<main id="stage">
+<div id="instrument">
+<div id="sheet">
+<textarea id="typed" aria-label="Type here" spellcheck="false" autocomplete="off" autocapitalize="sentences" placeholder="Type something"></textarea>
+<div id="bar">
+<span id="capsOn" hidden>CAPS</span>
+<button type="button" id="loud" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" d="M4 9.500h3.500L12 5.500v13l-4.500-4H4z"/><path class="on" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="off" d="m16 9.500 5 5m0-5-5 5"/></svg></button>
+<button type="button" id="dark" aria-pressed="false" aria-label="Dark"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.500 10.500z"/></svg></button>
+</div>
+</div>
+<div id="board" data-mark="7a8d67e1">
+<img src="pictures/up.webp?v=7a8d67e1" width="2400" height="853" alt="A small grey keyboard with light keys, a teal esc key, a red enter key and an amber space bar">
+<img class="night" width="2400" height="853" alt="">
+<canvas width="2400" height="853" aria-hidden="true"></canvas>
+</div>
+</div>
+<footer id="version">V13</footer>
 </main>
-<script src="keys.js?v=2220a29e"></script>
-<script src="takes.js?v=728f56f6"></script>
-<script src="sound.js?v=a57a25a9"></script>
-<script src="keyboard.js?v=9acea69a"></script>
-<script src="update.js?v=c631dd42"></script>
-<script>if(matchMedia('(pointer:fine)').matches)document.getElementById('typed').focus()</script>
-</body></html>
+</body>
+</html>
