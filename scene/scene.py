@@ -1,8 +1,8 @@
 # The keyboard in 3D, for Blender 5 as a Python module. Run by hand, see README.md:
-#   python scene.py look|all|letters width samples      python scene.py crop width samples x0,x1,y0,y1 file.png
+#   python scene.py look|all|letters|buttons|buttons-lit width samples      python scene.py crop width samples x0,x1,y0,y1 file.png
 import bpy,math,sys,os,numpy as np
 from PIL import Image,ImageDraw,ImageFont
-state,W,SPP=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]);KEYS={};SSS=float(os.environ.get('SSS','.7'));SC=float(os.environ.get('SC','.25'))
+state,W,SPP=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]);KEYS={};LIT=state in('letters','buttons-lit');BUTTONS=state.startswith('buttons');SSS=float(os.environ.get('SSS','.7'));SC=float(os.environ.get('SC','.25'))
 HERE=os.path.dirname(os.path.abspath(__file__))+'/';OUT=HERE+'work/';os.makedirs(OUT,exist_ok=True);LAMP=(-.488,.573,.658)
 bpy.ops.wm.read_factory_settings(use_empty=True);sc=bpy.context.scene
 lin=lambda c:tuple((v/12.92 if v<=.04045 else ((v+.055)/1.055)**2.4) for v in (x/255 for x in c))+(1,)
@@ -38,7 +38,7 @@ def material(name,rgb,rough=.42,sss=0,label=None,ink=None,box=None,grain=.012,sp
         ti=N.new('ShaderNodeTexImage');ti.image=im;ti.extension='CLIP';L.new(mp.outputs['Vector'],ti.inputs['Vector'])
         mx=N.new('ShaderNodeMix');mx.data_type='RGBA';mx.inputs['A'].default_value=lin(rgb);mx.inputs['B'].default_value=lin(ink);L.new(ti.outputs['Color'],mx.inputs['Factor']);L.new(mx.outputs['Result'],b.inputs['Base Color'])
         mr=N.new('ShaderNodeMix');mr.data_type='FLOAT';mr.inputs['A'].default_value=rough;mr.inputs['B'].default_value=.6;L.new(ti.outputs['Color'],mr.inputs['Factor']);L.new(mr.outputs['Result'],b.inputs['Roughness'])
-        if state=='letters':
+        if LIT:
             b.inputs['Emission Color'].default_value=(1,1,1,1);L.new(ti.outputs['Color'],b.inputs['Emission Strength'])
     # Drawn touch, not physics: edges turned towards the lamp lean to a second colour.
     if glow:
@@ -56,7 +56,20 @@ def arrow(a):
             d.line(q,fill=255,width=round(w))
             for e in q:d.ellipse((e[0]-w/2,e[1]-w/2,e[0]+w/2,e[1]+w/2),fill=255)
     return draw
-ICONS=dict(UP=arrow(90),DOWN=arrow(270),LEFT=arrow(180),RIGHT=arrow(0))
+def speaker(on):
+    def draw(d,X,Y,r,w):
+        X-=r*.06;p=lambda u,v:(X+u*r,Y+v*r);w=round(w*1.15)
+        def line(*q):
+            d.line(q,fill=255,width=w)
+            for e in q:d.ellipse((e[0]-w/2,e[1]-w/2,e[0]+w/2,e[1]+w/2),fill=255)
+        d.polygon([p(-1,-.34),p(-.58,-.34),p(-.04,-.8),p(-.04,.8),p(-.58,.34),p(-1,.34)],fill=255)
+        if on:
+            for q in(.5,.95):line(*[p(-.02+q*math.cos(a/20),q*math.sin(a/20)) for a in range(-15,16)])
+        else:line(p(.32,-.32),p(.96,.32));line(p(.32,.32),p(.96,-.32))
+    return draw
+def moon(d,X,Y,r,w):
+    p=lambda x,y,q,f:d.ellipse((X+(x-q)*r,Y+(y-q)*r,X+(x+q)*r,Y+(y+q)*r),fill=f);p(-.02,.02,.9,255);p(.4,-.38,.78,0)
+ICONS=dict(LOUD=speaker(True),QUIET=speaker(False),MOON=moon,UP=arrow(90),DOWN=arrow(270),LEFT=arrow(180),RIGHT=arrow(0))
 def label(name,w,h,items,font):
     k=90;im=Image.new('L',(int(w*k),int(h*k)),0);d=ImageDraw.Draw(im)
     for t,x,y,size,track in items:
@@ -86,6 +99,9 @@ def area(loc,size,power,target=(0,0,0),col=(1,1,1)):
     from mathutils import Vector
     l=bpy.data.lights.new('a','AREA');l.shape='DISK';l.size=size;l.energy=power;l.color=col;o=bpy.data.objects.new('a',l);sc.collection.objects.link(o);o.location=loc;o.rotation_euler=(Vector(target)-Vector(loc)).to_track_quat('-Z','Y').to_euler()
 import layout
+if BUTTONS:   # the page's own two: loose keys of the same set, side by side in a strip
+    layout.FW,layout.FH,layout.W,layout.H=18,6,3,1
+    layout.KEYS=[dict(code='Key'+c,leg=c,x=x,y=0,w=layout.P-layout.G,h=layout.P-layout.G) for c,x in(('LOUD',-6),('QUIET',0),('MOON',6))]
 from layout import FW,FH,P
 x0,x1,y0,y1=layout.X(0)+.155,layout.X(layout.UW)-.155,layout.Y(layout.UH)+.155,layout.Y(0)-.155
 for k in layout.KEYS:
@@ -115,20 +131,21 @@ def grown(pts,m):   # square corners, moved outward by m (inward corners move th
             l=math.hypot(r[0]-p[0],r[1]-p[1]);d[0]+=s*(r[1]-p[1])/l*m;d[1]-=s*(r[0]-p[0])/l*m
         out.append((q[i][0]+d[0],q[i][1]+d[1]))
     return out
-BEV=.13;TOPZ=.12;cv=bpy.data.curves.new('case','CURVE');cv.dimensions='2D';cv.fill_mode='BOTH';cv.extrude=(TOPZ+2.55)/2-BEV;cv.bevel_depth=BEV;cv.bevel_resolution=6
-def cut(pts):
-    s=cv.splines.new('POLY');s.points.add(len(pts)-1);s.use_cyclic_u=True
-    for q,k in zip(s.points,pts):q.co=(k[0],k[1],0,1)
-cut(rounded([(x0-1.5+BEV,y0-1.5+BEV),(x1+1.5-BEV,y0-1.5+BEV),(x1+1.5-BEV,y1+1.5-BEV),(x0-1.5+BEV,y1+1.5-BEV)],1.9,24))
-for q in layout.HOLES:cut(rounded(grown(q,.225+BEV),.72+BEV,10,.42-BEV))
-co=bpy.data.objects.new('case',cv);sc.collection.objects.link(co);co.location.z=(TOPZ-2.55)/2;cv.materials.append(material('case',layout.CASE,.24,0,grain=.004,spec=.9,glow=((255,255,255),.9)))
-loft('well',[ring((x0+x1)/2,(y0+y1)/2,x1-x0+2,y1-y0+2,1,-2.5),ring(0,0,.1,.1,.02,-2.5)],material('well',(20,19,18),.7,grain=0))
-cx=x0+4.45;loft('pin',[ring(cx,y1+1.59,1.24,.5,.12,-2.5),ring(cx,y1+1.59,1.24,.5,.12,-.5),ring(cx,y1+1.59,1.1,.4,.1,-.4)],material('pin',layout.PIN,.4,.2))
+if not BUTTONS:
+    BEV=.13;TOPZ=.12;cv=bpy.data.curves.new('case','CURVE');cv.dimensions='2D';cv.fill_mode='BOTH';cv.extrude=(TOPZ+2.55)/2-BEV;cv.bevel_depth=BEV;cv.bevel_resolution=6
+    def cut(pts):
+        s=cv.splines.new('POLY');s.points.add(len(pts)-1);s.use_cyclic_u=True
+        for q,k in zip(s.points,pts):q.co=(k[0],k[1],0,1)
+    cut(rounded([(x0-1.5+BEV,y0-1.5+BEV),(x1+1.5-BEV,y0-1.5+BEV),(x1+1.5-BEV,y1+1.5-BEV),(x0-1.5+BEV,y1+1.5-BEV)],1.9,24))
+    for q in layout.HOLES:cut(rounded(grown(q,.225+BEV),.72+BEV,10,.42-BEV))
+    co=bpy.data.objects.new('case',cv);sc.collection.objects.link(co);co.location.z=(TOPZ-2.55)/2;cv.materials.append(material('case',layout.CASE,.24,0,grain=.004,spec=.9,glow=((255,255,255),.9)))
+    loft('well',[ring((x0+x1)/2,(y0+y1)/2,x1-x0+2,y1-y0+2,1,-2.5),ring(0,0,.1,.1,.02,-2.5)],material('well',(20,19,18),.7,grain=0))
+    cx=x0+4.45;loft('pin',[ring(cx,y1+1.59,1.24,.5,.12,-2.5),ring(cx,y1+1.59,1.24,.5,.12,-.5),ring(cx,y1+1.59,1.1,.4,.1,-.4)],material('pin',layout.PIN,.4,.2))
 table=loft('table',[ring(0,0,400,400,1,-2.6),ring(0,0,.1,.1,.02,-2.6)],material('table',(186,187,186),.8,grain=.02))
 table.visible_camera=False;sc.render.film_transparent=True   # its light stays, the page makes the ground
 # The same lamp as for the four keys, further off so that a whole board is lit evenly.
-f=4;EX=0 if state=='letters' else .64;area(tuple(94*f*v for v in LAMP),52*f,205000*f*f*EX,(0,0,0),(1,.988,.97));area((60*f,-40*f,60*f),60*f,14000*f*f*EX,(0,0,0),(.95,.97,1))
-w=bpy.data.worlds.new('w');sc.world=w;w.use_nodes=True;w.node_tree.nodes['Background'].inputs[0].default_value=(1,1,1,1);w.node_tree.nodes['Background'].inputs[1].default_value=0 if state=='letters' else .10
+f=4;EX=0 if LIT else .64;area(tuple(94*f*v for v in LAMP),52*f,205000*f*f*EX,(0,0,0),(1,.988,.97));area((60*f,-40*f,60*f),60*f,14000*f*f*EX,(0,0,0),(.95,.97,1))
+w=bpy.data.worlds.new('w');sc.world=w;w.use_nodes=True;w.node_tree.nodes['Background'].inputs[0].default_value=(1,1,1,1);w.node_tree.nodes['Background'].inputs[1].default_value=0 if LIT else .10
 D=400;c=bpy.data.cameras.new('c');co=bpy.data.objects.new('c',c);sc.collection.objects.link(co);sc.camera=co;co.location=(0,0,D);c.sensor_width=36;c.sensor_fit='HORIZONTAL';c.lens=36*(D-.6)/FW;c.clip_end=900
 sc.render.engine='CYCLES';cy_=sc.cycles;cy_.samples=SPP;cy_.use_denoising=True;cy_.denoiser='OPENIMAGEDENOISE';cy_.max_bounces=6
 sc.render.resolution_x=W;sc.render.resolution_y=round(W*layout.H/layout.W);sc.view_settings.view_transform='Standard';sc.render.image_settings.file_format='PNG';sc.render.image_settings.color_mode='RGBA';sc.render.use_persistent_data=True
@@ -136,7 +153,8 @@ def shoot(file,crop=None):
     sc.render.filepath=OUT+file;sc.render.use_border=sc.render.use_crop_to_border=bool(crop)
     if crop:sc.render.border_min_x,sc.render.border_max_x,sc.render.border_min_y,sc.render.border_max_y=crop
     bpy.ops.render.render(write_still=True);print('SHOT',file,flush=True)
-if state=='look':shoot('look.png')
+if BUTTONS:shoot(state+'.png')
+elif state=='look':shoot('look.png')
 elif state=='letters':   # they light nothing around them, so all keys can go down in one picture
     for n,d in enumerate((0,.6,1.2,1.5)):
         for k in layout.KEYS:

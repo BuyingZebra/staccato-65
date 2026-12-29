@@ -53,6 +53,8 @@ with sync_playwright() as p:
     # light and dark, and the sound
     look=lambda:g.evaluate("[document.documentElement.classList.contains('dark'),getComputedStyle(document.querySelector('.night')).opacity,document.querySelector('.night').naturalWidth,document.activeElement.id]")
     g.click('#dark');g.wait_for_timeout(1500);print('dark',look());g.keyboard.down('KeyG');g.keyboard.down('Enter');g.wait_for_timeout(200);O and g.screenshot(path=O+'/dark.png');g.keyboard.up('KeyG');g.keyboard.up('Enter')
+    size=g.evaluate("(()=>{const w=document.querySelector('#board').clientWidth/2400,b=loud.getBoundingClientRect();return [b.width,b.height,KEYBOARD.find(k=>k[0]=='KeyG')[5]*w].map(v=>+v.toFixed(1))})()")
+    q=g.locator('#loud').bounding_box();g.mouse.move(q['x']+20,q['y']+20);g.mouse.down();g.wait_for_timeout(80);d1=g.get_attribute('#loud','class');g.mouse.up();g.wait_for_timeout(200);print('buttons, and a key with its margin:',size,'| pressed',d1,'then',repr(g.get_attribute('#loud','class')),'sound',g.get_attribute('#loud','aria-pressed'));g.click('#loud')
     g.click('#loud');g.reload();g.wait_for_timeout(1500);print('after a reload',look(),"sound on:",g.get_attribute("#loud","aria-pressed"))
     g.click('#dark');g.wait_for_timeout(900);print('light again',look());print('faults',F)
     # phone: letters without keys, as phone keyboards send them

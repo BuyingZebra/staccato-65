@@ -34,7 +34,8 @@ The board is one 3D scene, rendered by hand. The page never does any 3D work.
 2. Look first, about 30 seconds: `python scene/scene.py look 1700 10` makes `scene/work/look.png`.
 3. Then all 13 pictures, about 15 to 25 minutes: `python scene/scene.py all 2400 20`.
 4. The lettering for the dark set, about 5 minutes: `python scene/scene.py letters 2400 8`.
-5. `python scene/build.py` makes `pictures/`, `keys.js` and `icon.png`.
+5. The two buttons, under a minute each: `python scene/scene.py buttons 720 128`, then `buttons-lit`.
+6. `python scene/build.py` makes `pictures/`, `keys.js` and `icon.png`.
 
 Needs Blender 5 as a Python module (`pip install bpy`), numpy and Pillow.
 

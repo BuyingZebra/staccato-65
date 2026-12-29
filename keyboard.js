@@ -182,5 +182,14 @@ dark.addEventListener('click',()=>{const on=dark.getAttribute('aria-pressed')!==
 if(kept('dark')==='true')light(true);
 const loud=document.getElementById('loud'),noise=on=>{loud.setAttribute('aria-pressed',on);Sound.turn(on)};
 if(kept('sound')==='off')noise(false);
-loud.addEventListener('click',()=>{const on=loud.getAttribute('aria-pressed')!=='true';noise(on);keep('sound',on?'on':'off');if(on)tap(keys.get('Space'));page.focus({preventScroll:true})});
+loud.addEventListener('click',()=>{const on=loud.getAttribute('aria-pressed')!=='true';noise(on);keep('sound',on?'on':'off');if(on)Sound.play('letter',.6,0,false);page.focus({preventScroll:true})});
+// The two buttons are keys too: down at once, up when let go, and heard.
+for(const button of[loud,dark]){
+  let since=0;
+  button.addEventListener('pointerdown',()=>{since=performance.now();button.classList.add('down');Sound.play('letter',.6,0,false)});
+  for(const end of['pointerup','pointerleave','pointercancel'])button.addEventListener(end,()=>{
+    if(!since)return;
+    setTimeout(()=>{button.classList.remove('down');Sound.play('letter',.6,0,true)},Math.max(0,since+65-performance.now()));since=0;
+  });
+}
 })();
