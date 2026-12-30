@@ -1,5 +1,5 @@
 {
  "name": "staccato-65",
- "version": 21,
+ "version": 22,
  "files": ["index.html", "icon.png", "ui/*.css", "app/*.js", "data/*.js", "pictures/*.webp"]
 }

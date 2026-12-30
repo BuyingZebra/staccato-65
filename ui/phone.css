@@ -2,15 +2,18 @@
    so that turning the phone to the left gives a full board, whether or not the phone turns the page itself. */
 @media (pointer:coarse) and (max-width:600px),(pointer:coarse) and (max-height:500px){
   html,body{height:100%;overflow:hidden;overscroll-behavior:none}
-  /* The ground runs under the camera and the rounded corners; the case stays just clear of them, as wide as that
-     allows. The sheet, with two lines, and the case stand together in the middle of the screen, as far from its top as
-     from its bottom, with half of that between them. The footer lies in the space below, for which there is always room. */
-  body{--wide:100vw;--high:100vh;--wide:100dvw;--high:100dvh;--ends:max(10px,env(safe-area-inset-left,0px) - 5px,env(safe-area-inset-right,0px) - 5px)}
+  /* The strip with the clock and the camera is left free, however the phone is held, and the rest is the area. So
+     the case has the same size and the same place on the glass upright and on its side. In the area the sheet, with
+     two lines, and the case stand together in the middle, with half of the space above or below between them. The
+     footer lies in the space below, for which there is always room. */
+  body{--wide:100vw;--high:100vh;--wide:100dvw;--high:100dvh;--strip:env(safe-area-inset-left,0px);--ends:max(10px,min(24.5px,env(safe-area-inset-left,0px)))}
   #stage{transform-origin:0 0;transform:translateX(0) rotate(0);will-change:transform}
-  #stage{position:fixed;left:0;top:0;width:var(--wide);height:var(--high);min-height:0;padding:0 var(--clock,0px) 0 0;
+  #stage{position:fixed;left:0;top:0;width:var(--wide);height:var(--high);min-height:0;
     --sheet:64px;--foot:16px;--text:14px;--icon:18.7px;--paper-wide:calc(var(--case) - 4px);--free:max(66px,var(--high)*.17);
-    --case:min(var(--wide) - var(--clock,0px) - 2*var(--ends),(var(--high) - var(--sheet) - var(--free))*2.996);
+    --case:min(var(--wide) - var(--strip) - 2*var(--ends),(var(--high) - var(--sheet) - var(--free))*2.996);
     --board:calc(var(--case)/.955);--gap:calc((var(--high) - var(--case)*.3338 - var(--sheet))/5)}
+  #area{padding:0;margin-left:var(--strip)}
+  .camera-right #area{margin:0 var(--strip) 0 0}
   #instrument{width:100%;gap:var(--gap)}
   #sheet{flex-direction:row;height:var(--sheet);border-radius:12px}
   #typed{align-self:center;height:48px;padding:0 0 0 var(--text);border-radius:0;font-size:17px;line-height:24px}
@@ -20,8 +23,9 @@
   #board canvas{touch-action:none}
 }
 @media (pointer:coarse) and (max-width:600px) and (orientation:portrait){
-  body{--wide:100vh;--high:100vw;--wide:min(100lvh,100dvh + 100*env(safe-area-inset-top,0px));--high:100dvw;--ends:max(10px,env(safe-area-inset-top,0px) - 5px,env(safe-area-inset-bottom,0px) - 9.5px - var(--clock,0px))}
+  body{--wide:100vh;--high:100vw;--wide:min(100lvh,100dvh + 100*env(safe-area-inset-top,0px));--high:100dvw;--strip:env(safe-area-inset-top,0px);--ends:max(10px,min(24.5px,env(safe-area-inset-bottom,0px)))}
   #stage{transform:translateX(var(--high)) rotate(90deg)}
+  #area,.camera-right #area{margin:0 0 0 var(--strip)}
   /* The same ground lying on its side. If the page starts below the clock, it fades into the one colour that the
      phone has there. If it runs on under the clock, there is nothing to fade into. */
   :root{--from:max(0px,120px - env(safe-area-inset-top,0px)*10);

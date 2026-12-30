@@ -35,16 +35,21 @@ with sync_playwright() as p:
             if t and h>w and not safe.get('top'):assert np.ptp(a[0],0).max()<=1,('a line below the clock',np.ptp(a[0],0))
         g.close()
     print('the ground: pass')
-    # ---- on a phone the sheet and the case stand in the middle of the screen. The clock strip of the home screen counts.
-    for w,h,clock,safe in((852,393,0,{'left':59,'right':59,'bottom':21}),(393,793,59,{'bottom':34}),(393,852,0,{'top':59,'bottom':34}),(956,440,0,{'left':62,'right':62,'bottom':21}),(440,894,62,{'bottom':34}),(393,660,0,{}),(734,340,0,{}),(667,375,0,{}),(375,647,20,{})):
+    # ---- on a phone the sheet and the case stand in the middle of the area, which is the screen without the strip of the
+    # camera. `strip`: what of it lies outside the page. Held any way, the case is at the same place on the glass.
+    glass={}
+    for name,w,h,strip,safe,angle in(('home',393,793,59,{'bottom':34},0),('home',393,852,0,{'top':59,'bottom':34},0),('home',852,393,0,{'left':59,'right':59,'bottom':21},90),('home',852,393,0,{'left':59,'right':59,'bottom':21},-90),
+        ('max',440,894,62,{'bottom':34},0),('max',956,440,0,{'left':62,'right':62,'bottom':21},90),('safari',393,660,0,{},0),('short',734,340,0,{},90),('se',667,375,0,{},90),('se up',375,647,0,{},0)):
         g=page(w,h,True);g.context.new_cdp_session(g).send('Emulation.setSafeAreaInsetsOverride',{'insets':safe})
-        if clock:g.add_init_script(f"Object.defineProperty(navigator,'standalone',{{value:true}});Object.defineProperty(screen,'height',{{value:{h+clock}}})");g.reload()
-        g.wait_for_timeout(300);lined_up(g)
-        x=g.evaluate("""clock=>{const up=innerHeight>innerWidth,at=s=>{const r=document.querySelector(s).getBoundingClientRect();return up?{x:r.top+clock,y:innerWidth-r.right,w:r.height,h:r.width}:{x:r.left,y:r.top,w:r.width,h:r.height}};
-        const b=at('#board'),t=at('#sheet'),f=at('#footer'),k=b.w/2400,W=(up?innerHeight:innerWidth)+clock,H=up?innerWidth:innerHeight,end=b.y+816*k;
-        return {left:b.x+54*k,right:W-b.x-2346*k,above:t.y,between:b.y+51*k-t.y-t.h,below:H-end,overFooter:f.y-end,underFooter:H-f.y-f.h,case:b.w*.955}}""",clock)
-        if O:print(w,h,{k:round(v,1) for k,v in x.items()})
-        assert abs(x['left']-x['right'])<1.1 and abs(x['above']-x['below'])<1.1 and x['left']>clock+7 and min(x['overFooter'],x['underFooter'])>2,('not in the middle',w,h,x)
+        g.add_init_script(f"Object.defineProperty(window,'orientation',{{value:{angle}}})");g.reload();g.wait_for_timeout(300);lined_up(g)
+        x=g.evaluate("""strip=>{const up=innerHeight>innerWidth,at=s=>{const r=document.querySelector(s).getBoundingClientRect();return up?{x:r.top+strip,y:innerWidth-r.right,w:r.height,h:r.width}:{x:r.left,y:r.top,w:r.width,h:r.height}};
+        const b=at('#board'),t=at('#sheet'),f=at('#footer'),a=at('#area'),k=b.w/2400,H=up?innerWidth:innerHeight,end=b.y+816*k;
+        return {area:a.x,wide:a.w,left:b.x+54*k-a.x,right:a.x+a.w-b.x-2346*k,above:t.y,between:b.y+51*k-t.y-t.h,below:H-end,overFooter:f.y-end,underFooter:H-f.y-f.h,case:b.w*.955}}""",strip)
+        if O:print(name,w,h,angle,{k:round(v,1) for k,v in x.items()})
+        assert abs(x['left']-x['right'])<1.1 and abs(x['above']-x['below'])<1.1 and x['left']>9 and min(x['overFooter'],x['underFooter'])>2,('not in the middle',name,w,h,x)
+        here=(x['area'] if angle!=-90 else w-x['area']-x['wide'],x['wide'],x['left'],x['above'],x['between'],x['case'])
+        long=max(w,h)+strip;cam=strip or max(safe.get('top',0),safe.get('left',0));assert abs(here[0]-cam)<.6 and abs(here[1]-(long-cam))<.6,('the area is not the rest of the screen',name,here)
+        was=glass.setdefault(name,here);assert max(abs(p-q) for p,q in zip(was,here))<1.1,('another place on the glass',name,was,here)
         g.close()
     print('in the middle: pass')
     # ---- a real keyboard

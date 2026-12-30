@@ -23,7 +23,7 @@ Every part has its own file.
   `sound/make.py`, not by hand. The recordings are from
   [Keyboard Soundpack #1](https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes)
   by Unicae Games (CC0, free for any use). Thank you!
-- `app/screen.js`: how much of the phone's screen lies above the page.
+- `app/screen.js`: on which side the camera is, when a phone lies on its side.
 - `app/layout.js`, `Layout`: which keys of the board stand in for real ones that it does not have.
 - `app/edit.js`, `Edit`: the text, the caret, the selection and undo, as plain values.
 - `app/sound.js`, `Sound`: plays the keys.
