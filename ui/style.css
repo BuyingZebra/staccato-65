@@ -26,7 +26,7 @@ body{margin:0;position:relative;color:var(--ink)}
 @keyframes blink{50%{background:none}}
 .mark{margin-right:6px;font:700 11px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.06em;padding:4px 7px;border-radius:5px;background:#8b8890;color:#fff}
 /* The version stands in line with the text on the sheet, the debug icon with the moon. */
-#footer{position:absolute;left:calc(50% - var(--paper-wide)/2 + var(--text));right:calc(50% - var(--paper-wide)/2 + var(--icon));bottom:10px}
+#footer{position:absolute;left:calc(50% - var(--clock,0px)/2 - var(--paper-wide)/2 + var(--text));right:calc(50% + var(--clock,0px)/2 - var(--paper-wide)/2 + var(--icon));bottom:10px}
 [hidden]{display:none!important}
 #bar{flex:none;display:flex;align-items:center;justify-content:flex-end;padding:0 8px 6px}
 #bar button{display:grid;place-items:center;width:44px;height:40px;padding:0;border:0;border-radius:9px;background:none;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}

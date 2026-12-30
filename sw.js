@@ -7,6 +7,7 @@ Offline.start("staccato-65",{
  "app/input.js": "6187e82a",
  "app/layout.js": "44d998dd",
  "app/report.js": "7711d323",
+ "app/screen.js": "659ceb2a",
  "app/settings.js": "1b828312",
  "app/sheet.js": "a28adc6e",
  "app/sound.js": "94cdd0e6",
@@ -14,7 +15,7 @@ Offline.start("staccato-65",{
  "data/keys.js": "2220a29e",
  "data/takes.js": "728f56f6",
  "icon.png": "968afcb9",
- "index.html": "e108abe9",
+ "index.html": "ddde3a79",
  "kit/debug.js": "41d22b59",
  "kit/footer.js": "b46b5a23",
  "kit/kit.css": "c329fc13",
@@ -28,6 +29,6 @@ Offline.start("staccato-65",{
  "pictures/down-2.webp": "9459d657",
  "pictures/down-3.webp": "3ffd9e4b",
  "pictures/up.webp": "8b2e6505",
- "ui/phone.css": "7eba09e3",
- "ui/style.css": "a7f515fc"
+ "ui/phone.css": "66575194",
+ "ui/style.css": "1e0b9b70"
 });
