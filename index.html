@@ -5,15 +5,20 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="A keyboard that types along with you.">
 <meta name="theme-color" content="#d9d9df">
+<!-- On the home screen the page runs on under the clock, so that the ground has no edge there. -->
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="STACCATO-65">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>STACCATO-65</title>
 <link rel="icon" href="icon.png?v=968afcb9">
 <link rel="apple-touch-icon" href="icon.png?v=968afcb9">
 <link rel="stylesheet" href="kit/kit.css?v=c9bb1dbe">
-<link rel="stylesheet" href="ui/style.css?v=5300a54c">
-<link rel="stylesheet" href="ui/phone.css?v=e7f9b273">
+<link rel="stylesheet" href="ui/style.css?v=0a020099">
+<link rel="stylesheet" href="ui/phone.css?v=02ed99c4">
 <!-- One file for each part. In order: the kit that every app shares, what is known, what is heard and seen, who types. -->
 <script defer src="kit/debug.js?v=41d22b59"></script>
-<script defer src="kit/update.js?v=44ad804c"></script>
+<script defer src="kit/update.js?v=dccfcba8"></script>
 <script defer src="kit/footer.js?v=b46b5a23"></script>
 <script defer src="data/keys.js?v=2220a29e"></script>
 <script defer src="data/takes.js?v=728f56f6"></script>
@@ -25,7 +30,7 @@
 <script defer src="app/commands.js?v=a50c0070"></script>
 <script defer src="app/input.js?v=6187e82a"></script>
 <script defer src="app/touch.js?v=49a720cf"></script>
-<script defer src="app/settings.js?v=0000c8a5"></script>
+<script defer src="app/settings.js?v=1b828312"></script>
 </head>
 <body>
 <main id="stage" data-debug-label="Stage" data-debug-outer>
@@ -45,7 +50,7 @@
 <canvas width="2400" height="853" aria-hidden="true"></canvas>
 </div>
 </div>
-<footer id="footer" data-debug-label="Footer"><span id="version">Version: 0.1.8</span></footer>
+<footer id="footer" data-debug-label="Footer"><span id="version">Version: 0.1.9</span></footer>
 </main>
 </body>
 </html>

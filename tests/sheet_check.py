@@ -10,11 +10,14 @@ with sync_playwright() as p:
     def page(w,h,t):
         c=b.new_context(viewport={'width':w,'height':h},device_scale_factor=2 if O else 1,has_touch=t,is_mobile=t,service_workers='block');c.grant_permissions(['clipboard-read','clipboard-write'],origin=u)
         g=c.new_page();g.on('pageerror',lambda e:F.append(str(e)));g.goto(u);g.wait_for_timeout(500);return g
+    def lined_up(g):   # the version with the text, the debug icon with the moon: both drawings end 4/24 before their edge
+        x=g.evaluate("""(()=>{const up=innerHeight>innerWidth&&innerWidth<=600,at=s=>{const r=document.querySelector(s).getBoundingClientRect();return up?[r.top,r.bottom]:[r.left,r.right]},end=s=>{const [a,b]=at(s);return b-(b-a)/6};
+        return [at('#version')[0]-at('.text')[0],end('#debug svg')-end('#dark svg')]})()""");assert max(map(abs,x))<.7,('footer',x)
     val=lambda g:g.evaluate('Sheet.value()');sel=lambda g:g.evaluate('Sheet.selected()')
     def put(g,s):g.evaluate("s=>{Sheet.setOver(false);Sheet.selectAll();Sheet.erase(true);if(s)Sheet.write(s)}",s)
     def eq(a,b,what):assert a==b,(what,a,b)
     # ---- a real keyboard
-    g=page(1300,850,False);k=g.keyboard.press
+    g=page(1300,850,False);lined_up(g);k=g.keyboard.press
     def do(start,keys,want,picked=''):
         put(g,start)
         for x in keys.split():k(x);g.wait_for_timeout(15)
@@ -39,7 +42,7 @@ with sync_playwright() as p:
     put(g,'\n'.join(str(n) for n in range(30)));assert g.evaluate('typed.scrollTop')>300;k('PageUp');eq(g.evaluate('typed.scrollTop'),0,'in sight');print('the mouse on the sheet: pass')
     # ---- a thumb on the board, the phone upright and on its side
     for name,w,h in(('upright',393,793),('on its side',852,393)):
-        g=page(w,h,True);K={c[0]:c for c in g.evaluate('KEYBOARD')}
+        g=page(w,h,True);lined_up(g);K={c[0]:c for c in g.evaluate('KEYBOARD')}
         s=g.context.new_cdp_session(g)
         def at(code,n):
             q=g.locator('#board canvas').bounding_box();c=K[code];x=(c[3]+c[5]/2)/2400;y=(c[4]+c[6]/2)/853

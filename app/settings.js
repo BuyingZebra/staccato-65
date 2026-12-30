@@ -13,6 +13,7 @@ async function light(on){
   if(done===undefined)return;
   if(!done)show(dark,false);   // its pictures could not be had: it stays light
   document.documentElement.classList.toggle('dark',on&&done);
+  document.querySelector('meta[name=theme-color]').content=getComputedStyle(document.documentElement).backgroundColor;
 }
 function noise(on){show(loud,on);Sound.turn(on)}
 

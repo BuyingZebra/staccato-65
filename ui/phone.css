@@ -6,25 +6,28 @@
      allows and as large upright as on its side. Under each other: the sheet with two
      lines, the case and the footer, with the same gap above, between and below them. */
   body{--wide:100vw;--high:100vh;--wide:100dvw;--high:100dvh;--ends:max(10px,env(safe-area-inset-left,0px) - 5px,env(safe-area-inset-right,0px) - 5px)}
-  body::before,body::after{position:fixed;inset:0 auto auto 0;width:100lvw;height:100lvh}
-  #stage,body::before,body::after{transform-origin:0 0;transform:translateX(0) rotate(0);will-change:transform}
+  html{background-size:100lvw 100lvh;background-repeat:no-repeat}
+  #stage{transform-origin:0 0;transform:translateX(0) rotate(0);will-change:transform}
   #stage{position:fixed;left:0;top:0;width:var(--wide);height:var(--high);min-height:0;padding:0;justify-content:flex-start;
-    --sheet:64px;--foot:16px;--least:clamp(6px,var(--high)*.03,18px);
+    --sheet:64px;--foot:16px;--text:14px;--icon:18.7px;--paper-wide:calc(var(--case) - 4px);--least:clamp(6px,var(--high)*.03,18px);
     --case:min(var(--wide) - 2*var(--ends),(var(--high) - var(--sheet) - var(--foot) - 4*var(--least))*2.996);
     --board:calc(var(--case)/.955);--gap:calc((var(--high) - var(--case)*.3338 - var(--sheet) - var(--foot))/4)}
   #instrument{width:100%;height:calc(100% - var(--foot) - var(--gap));gap:0;justify-content:space-evenly}
-  #sheet{flex-direction:row;width:calc(var(--case) - 4px);height:var(--sheet);border-radius:12px}
-  #typed{align-self:center;height:48px;padding:0 0 0 14px;border-radius:0;font-size:17px;line-height:24px}
+  #sheet{flex-direction:row;height:var(--sheet);border-radius:12px}
+  #typed{align-self:center;height:48px;padding:0 0 0 var(--text);border-radius:0;font-size:17px;line-height:24px}
   #bar{padding:0 6px}
   #footer{bottom:var(--gap);height:var(--foot);font-size:10px}
   #board{margin:calc(var(--board)*-.02125) 0 calc(var(--board)*-.01542)}   /* the empty edge of its picture */
   #board canvas{touch-action:none}
 }
 @media (pointer:coarse) and (max-width:600px) and (orientation:portrait){
-  body{--wide:100vh;--high:100vw;--wide:100dvh;--high:100dvw;--ends:max(10px,env(safe-area-inset-top,0px) - 9.5px,env(safe-area-inset-bottom,0px) - 9.5px)}
+  body{--wide:100vh;--high:100vw;--wide:min(100lvh,100dvh + 100*env(safe-area-inset-top,0px));--high:100dvw;--ends:max(10px,env(safe-area-inset-top,0px) - 5px,env(safe-area-inset-bottom,0px) - 9.5px)}
   #stage{transform:translateX(var(--high)) rotate(90deg)}
-  body::before,body::after{width:100lvh;height:100lvw;transform:translateX(100lvw) rotate(90deg)}
-  body::before{background:linear-gradient(90deg,#d9d9dfff 0px,#d9d9dfee 20px,#d9d9dfbf 40px,#d9d9df80 60px,#d9d9df40 80px,#d9d9df11 100px,#d9d9df00 120px),var(--ground)}   /* out of the strip behind the clock */
+  /* The same ground lying on its side. If the page starts below the clock, it fades into the one colour that the
+     phone has there. If it runs on under the clock, there is nothing to fade into. */
+  :root{--from:max(0px,120px - env(safe-area-inset-top,0px)*10);
+    --fade:linear-gradient(#d9d9dfff 0,#d9d9dfee calc(var(--from)/6),#d9d9dfbf calc(var(--from)/3),#d9d9df80 calc(var(--from)/2),#d9d9df40 calc(var(--from)/1.5),#d9d9df11 calc(var(--from)/1.2),#d9d9df00 var(--from));
+    --ground:radial-gradient(125% 115% at 94% 34%,#fbfbfc,#dedee3 42%,#a9a9b1)}
   /* The names in the debug view lie on their side too. */
   .kitLabel{writing-mode:vertical-rl;left:auto;right:0;transform:translateX(100%);padding:.45em .2em;border-radius:0 3px 3px 0}
   .kitLabel.inside{transform:none}
