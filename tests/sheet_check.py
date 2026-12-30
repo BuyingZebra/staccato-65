@@ -16,6 +16,25 @@ with sync_playwright() as p:
     val=lambda g:g.evaluate('Sheet.value()');sel=lambda g:g.evaluate('Sheet.selected()')
     def put(g,s):g.evaluate("s=>{Sheet.setOver(false);Sheet.selectAll();Sheet.erase(true);if(s)Sheet.write(s)}",s)
     def eq(a,b,what):assert a==b,(what,a,b)
+    # ---- the ground: from edge to edge, and nothing on it is cut off
+    import io,numpy as np;from PIL import Image
+    shot=lambda g:np.asarray(Image.open(io.BytesIO(g.screenshot())).convert('RGB')).astype(int)
+    for w,h,t,safe in((1300,850,False,{}),(1920,1200,False,{}),(393,793,True,{'bottom':34}),(393,852,True,{'top':59,'bottom':34}),(852,393,True,{'left':59,'right':59,'bottom':21}),(393,660,True,{})):
+        g=page(w,h,t);g.context.new_cdp_session(g).send('Emulation.setSafeAreaInsetsOverride',{'insets':safe});g.add_style_tag(content='#instrument>*>*,#sheet,#footer{visibility:hidden}#board::before{visibility:visible}');g.wait_for_timeout(150)
+        for dark in(False,True):
+            if dark:g.evaluate("document.documentElement.classList.add('dark')");g.wait_for_timeout(700)
+            a=shot(g);box=g.locator('#board').bounding_box();x,y,q,r=(round(box[k]*(2 if O else 1)) for k in('x','y','width','height'))
+            m=np.ones(a.shape[:2],bool);m[max(0,y):y+r,max(0,x):x+q]=False   # under the board nobody sees it
+            # A line is a sudden break that runs on. A shadow may be steep, but bends slowly, and steps of 1 are rounding.
+            def line(a,m):
+                breaks=(a[2:]-2*a[1:-1]+a[:-2]).mean(2)*(m[2:]&m[:-2]);run=np.cumsum(np.pad(breaks,((0,0),(1,0))),1)
+                return abs(run[:,40:]-run[:,:-40]).max()/40
+            down,across=line(a,m),line(a.swapaxes(0,1),m.T)
+            assert max(down,across)<4,('a line on the ground',w,h,dark,down,across)
+            if O:print(w,h,dark,round(down,2),round(across,2))
+            if t and h>w and not safe.get('top'):assert np.ptp(a[0],0).max()<=1,('a line below the clock',np.ptp(a[0],0))
+        g.close()
+    print('the ground: pass')
     # ---- a real keyboard
     g=page(1300,850,False);lined_up(g);k=g.keyboard.press
     def do(start,keys,want,picked=''):

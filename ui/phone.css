@@ -6,7 +6,6 @@
      allows and as large upright as on its side. Under each other: the sheet with two
      lines, the case and the footer, with the same gap above, between and below them. */
   body{--wide:100vw;--high:100vh;--wide:100dvw;--high:100dvh;--ends:max(10px,env(safe-area-inset-left,0px) - 5px,env(safe-area-inset-right,0px) - 5px)}
-  html{background-size:100lvw 100lvh;background-repeat:no-repeat}
   #stage{transform-origin:0 0;transform:translateX(0) rotate(0);will-change:transform}
   #stage{position:fixed;left:0;top:0;width:var(--wide);height:var(--high);min-height:0;padding:0;justify-content:flex-start;
     --sheet:64px;--foot:16px;--text:14px;--icon:18.7px;--paper-wide:calc(var(--case) - 4px);--least:clamp(6px,var(--high)*.03,18px);
@@ -27,7 +26,10 @@
      phone has there. If it runs on under the clock, there is nothing to fade into. */
   :root{--from:max(0px,120px - env(safe-area-inset-top,0px)*10);
     --fade:linear-gradient(#d9d9dfff 0,#d9d9dfee calc(var(--from)/6),#d9d9dfbf calc(var(--from)/3),#d9d9df80 calc(var(--from)/2),#d9d9df40 calc(var(--from)/1.5),#d9d9df11 calc(var(--from)/1.2),#d9d9df00 var(--from));
-    --ground:radial-gradient(125% 115% at 94% 34%,#fbfbfc,#dedee3 42%,#a9a9b1)}
+    --light:radial-gradient(125% 115% at 94% 34%,#fbfbfc,#dedee3 42%,#a9a9b1)}
+  /* Where the page starts below the clock, nothing may show an edge there, the shadow of the case neither: it goes
+     over into the same one colour before the case begins. */
+  body::after{content:"";position:fixed;inset:0 0 auto;height:min(22px,var(--from));pointer-events:none;background:var(--ground-color);transition:background .45s;-webkit-mask:linear-gradient(#000,#0000);mask:linear-gradient(#000,#0000)}
   /* The names in the debug view lie on their side too. */
   .kitLabel{writing-mode:vertical-rl;left:auto;right:0;transform:translateX(100%);padding:.45em .2em;border-radius:0 3px 3px 0}
   .kitLabel.inside{transform:none}
