@@ -12,6 +12,9 @@ A keyboard that types along. Plain HTML, CSS and JavaScript, no build step, no l
   app: change it here only in a way that suits all of them.
 - It has to feel like a real keyboard: a key is down while it is held, and never by itself.
 - Nothing that is typed may leave the page or be stored.
+- Never set `apple-mobile-web-app-status-bar-style` to `black-translucent`. An iPhone then leaves a strip at the bottom that no page can
+  reach, and the end of the keyboard with the debug button fell into it (seen by the owner on 0.2.5). The iPhone reads it when the icon is
+  added, so icons from before 0.2.6 keep it: for those, `--lost` in `ui/phone.css` gives up the strip.
 - Keep the `staccato65.*` settings working for people who already have them.
 
 ## Structure

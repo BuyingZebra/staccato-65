@@ -23,17 +23,22 @@
   #board canvas{touch-action:none}
 }
 @media (pointer:coarse) and (max-width:600px) and (orientation:portrait){
-  body{--wide:100vh;--high:100vw;--wide:min(100lvh,100dvh + 100*env(safe-area-inset-top,0px));--high:100dvw;--strip:env(safe-area-inset-top,0px);--ends:max(10px,min(24.5px,env(safe-area-inset-bottom,0px)))}
+  body{--wide:100vh;--high:100vw;--wide:100dvh;--high:100dvw;--strip:env(safe-area-inset-top,0px);--ends:max(10px,min(24.5px,env(safe-area-inset-bottom,0px)))}
   #stage{transform:translateX(var(--high)) rotate(90deg)}
   #area,.camera-right #area{margin:0 0 0 var(--strip)}
+  /* An icon added up to 0.2.5 makes the page run on under the clock, and then an iPhone leaves a strip at the bottom that no page can
+     reach, as high as the one with the clock (WebKit bugs 301994 and 313800), until the phone has been turned. So the stage ends where
+     the page does, and the ground goes over into the one colour that the phone has in that strip. --lost is its height, mostly 0. */
+  :root{--tall:100lvh;--lost:max(0px,min(var(--tall) - 100dvh,100*env(safe-area-inset-top,0px)))}
   /* The same ground lying on its side. If the page starts below the clock, it fades into the one colour that the
      phone has there. If it runs on under the clock, there is nothing to fade into. */
   :root{--from:max(0px,120px - env(safe-area-inset-top,0px)*10);
-    --fade:linear-gradient(#d9d9dfff 0,#d9d9dfee calc(var(--from)/6),#d9d9dfbf calc(var(--from)/3),#d9d9df80 calc(var(--from)/2),#d9d9df40 calc(var(--from)/1.5),#d9d9df11 calc(var(--from)/1.2),#d9d9df00 var(--from));
+    --fade:linear-gradient(to top,#d9d9dfff var(--lost),#d9d9dfee calc(var(--lost)*1.33),#d9d9dfbf calc(var(--lost)*1.67),#d9d9df80 calc(var(--lost)*2),#d9d9df40 calc(var(--lost)*2.33),#d9d9df11 calc(var(--lost)*2.67),#d9d9df00 calc(var(--lost)*3)),linear-gradient(#d9d9dfff 0,#d9d9dfee calc(var(--from)/6),#d9d9dfbf calc(var(--from)/3),#d9d9df80 calc(var(--from)/2),#d9d9df40 calc(var(--from)/1.5),#d9d9df11 calc(var(--from)/1.2),#d9d9df00 var(--from));
     --light:radial-gradient(125% 115% at 94% 34%,#fbfbfc,#dedee3 42%,#a9a9b1)}
   /* Where the page starts below the clock, nothing may show an edge there, the shadow of the case neither: it goes
      over into the same one colour before the case begins. */
   body::after{content:"";position:fixed;inset:0 0 auto;height:min(22px,var(--ends),var(--from));pointer-events:none;background:var(--ground-color);transition:background .45s;-webkit-mask:linear-gradient(#000,#0000);mask:linear-gradient(#000,#0000)}
+  body::before{content:"";position:fixed;inset:auto 0 0;z-index:1;height:min(22px,var(--ends),var(--lost));pointer-events:none;background:var(--ground-color);transition:background .45s;-webkit-mask:linear-gradient(#0000,#000);mask:linear-gradient(#0000,#000)}
   /* The names in the debug view lie on their side too. */
   .kitLabel{writing-mode:vertical-rl;left:auto;right:0;transform:translateX(100%);padding:.45em .2em;border-radius:0 3px 3px 0}
   .kitLabel.inside{transform:none}

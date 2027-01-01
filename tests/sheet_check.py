@@ -1,3 +1,4 @@
+import re
 # What the keys do on the sheet: with a real keyboard, the mouse and a thumb. python tests/sheet_check.py (needs playwright)
 import functools,http.server,os,threading
 from playwright.sync_api import sync_playwright
@@ -52,6 +53,15 @@ with sync_playwright() as p:
         was=glass.setdefault(name,here);assert max(abs(p-q) for p,q in zip(was,here))<1.1,('another place on the glass',name,was,here)
         g.close()
     print('in the middle: pass')
+    # ---- an iPhone that runs the page on under the clock, but leaves 62 of its 874 px at the bottom out of reach: all of it is
+    # seen, in the middle of what is left, and the ground ends in the colour that the phone has in that strip
+    g=page(402,812,True);g.context.new_cdp_session(g).send('Emulation.setSafeAreaInsetsOverride',{'insets':{'top':62,'bottom':34}});g.add_style_tag(content=':root{--tall:874px!important}')
+    for dark in(False,True):
+        if dark:g.evaluate("document.documentElement.classList.add('dark')")
+        g.wait_for_timeout(700);x=g.evaluate("['#board','#sheet','#footer','#debug','#area'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.top,r.bottom]})");k=(x[0][1]-x[0][0])/2400
+        assert all(p>=0 and q<=812.5 for p,q in x[1:]) and abs((x[0][0]+54*k-62)-(812-x[0][0]-2346*k))<1.1,('cut off at the bottom',x)
+        a=shot(g);want=[int(v) for v in re.findall(r'\d+',g.evaluate("getComputedStyle(document.documentElement).backgroundColor"))[:3]];assert abs(a[-1]-want).max()<=2,('an edge above the strip at the bottom',abs(a[-1]-want).max())
+    O and g.screenshot(path=f'{O}/strip.png');g.close();print('a strip at the bottom that no page can reach: pass')
     # ---- a real keyboard
     g=page(1300,850,False);lined_up(g);k=g.keyboard.press
     def do(start,keys,want,picked=''):
