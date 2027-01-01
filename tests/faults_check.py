@@ -25,4 +25,7 @@ with sync_playwright() as p:
     g.mouse.move(*at('KeyG'));g.mouse.down();g.wait_for_timeout(700);g.evaluate("dispatchEvent(new Event('blur'))");n=len(g.evaluate('Sheet.value()'));g.wait_for_timeout(500)
     assert n>1 and len(g.evaluate('Sheet.value()'))==n and g.evaluate(DOWN)=='';g.mouse.up();print('a held key stops when the window is left: pass')
     g.evaluate("Sheet.selectAll();Sheet.write('hi\U0001F600')");g.mouse.click(*at('Backspace'));assert g.evaluate('Sheet.value()')=='hi';print('backspace takes a whole emoji: pass')
+    # An iPhone turned sideways and back leaves the page scrolled by the height of its clock. Here the page is made taller for that.
+    g=page();g.evaluate("const tall=document.createElement('div');tall.style.cssText=`position:absolute;top:0;width:1px;height:${innerHeight+62}px`;document.body.append(tall)")
+    moved=g.evaluate("window.scrollTo(0,62),scrollY");g.wait_for_timeout(300);assert moved==62 and g.evaluate('scrollY')==0,(moved,g.evaluate('scrollY'));print('a page moved by a turned phone is put back: pass')
     assert not F,F;b.close()
