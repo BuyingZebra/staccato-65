@@ -1,0 +1,13 @@
+:root{color-scheme:light;--ink:#46454b;--space:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html{height:100%;background:radial-gradient(115% 125% at 34% 6%,#fbfbfc,#dedee3 42%,#a9a9b1) no-repeat #d9d9df;background-size:100% 100vh;background-size:100% 100lvh}
+body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;color:var(--ink);font:13px/1.3 "Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:none}
+#hint{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 30px);margin:0;padding:0 20px;text-align:center;pointer-events:none;transition:opacity .6s}
+#hint.seen{opacity:0}
+#problem{position:fixed;inset:40% 24px auto;margin:0;text-align:center;font-size:16px}
+footer{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 20px var(--space)}
+footer a,footer button{display:flex;align-items:center;min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+footer button{justify-self:end}
+#speed{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:3px}

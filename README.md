@@ -39,6 +39,18 @@ Every part has its own file.
 - `pictures/`: the board at rest (clear background), and with all keys down at three depths. The `dark-` set is
   the same, evenly turned down to 79%, with only the lettering lit.
 
+## Four live keys
+
+`live/` is a trial, opened by 3D in the middle of the footer: four keys that the phone draws itself with three.js, in place of
+pictures. It is not part of the offline copy and the app uses nothing of it.
+
+- `scene/live.py`: works out in Blender how much light reaches each spot of the keys and the case, in colour, with all keys up and
+  with each key at five depths, and writes `live/light.webp`, `ground.webp`, `letters.png` and `shapes.bin`. Shapes, colours and lamps are those of the board.
+- `live/keys.js`: moves the keys and blends that light along. What the plastic mirrors is worked out live, for the eye's own angle. If two keys
+  are down, their effects on the light are added up, which is nearly right.
+- `live/page.js`: fingers, mouse and keyboard, and how often a second it draws.
+- `live/three.js`: [three.js](https://threejs.org) 0.188 (MIT, see `three-LICENSE.txt`), only the parts used, made smaller with esbuild.
+
 ## The keys
 
 As on a real keyboard: hold shift, ctrl or fn, and press the other key. No key stays down by itself.
@@ -58,7 +70,7 @@ As on a real keyboard: hold shift, ctrl or fn, and press the other key. No key s
 3. `node --test tests/*.test.mjs` takes a second and needs no browser.
 4. In a real browser (needs Playwright): `python tests/typing_check.py` types on the page (`SHOTS=folder` also saves
    pictures), `tests/sheet_check.py` tries what every key does, `tests/faults_check.py` breaks things around it, `tests/update_check.py` goes offline and updates,
-   `tests/kit_check.py` opens the debug view.
+   `tests/kit_check.py` opens the debug view, `tests/live_check.py` presses and turns the four live keys.
 
 ## Changing the board
 
